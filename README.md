@@ -1,7 +1,7 @@
 ## Cloud-Native Web Application
 
 This project implements a cloud-native web application with RESTful APIs for User and Product management.
-It is built using Node.js, Express, Sequelize, PostgreSQL (or MySQL/SQLite), and follows the requirements for Assignments 1 & 2.
+It is built using Node.js, Express, Sequelize, PostgreSQL, and follows the requirements for Assignments 1 & 2.
 
 ## Prerequisites
 
@@ -16,7 +16,7 @@ PostgreSQL (or compatible DB, depending on your .env config)
 Create a .env file in the project root with the following variables:
 PORT=8080
 DB_HOST=localhost
-DB_PORT=5432
+DB_PORT=5433
 DB_NAME=cloudapp
 DB_USER=yourusername
 DB_PASS=yourpassword
@@ -43,11 +43,15 @@ http://localhost:8080
 
 Health Check
 GET /healthz → Returns 200 OK if DB is healthy, 503 Service Unavailable if DB down.
-User APIs
+
+## User APIs
+
 POST /v1/user → Create user.
 GET /v1/user/self → Get user info (Basic Auth required).
 PUT /v1/user/self → Update user info (Basic Auth required).
-Product APIs
+
+## Product APIs
+
 POST /v1/product → Create product (Basic Auth required).
 GET /v1/product/:product_id → Get product by ID (public).
 PUT /v1/product/:product_id → Update product (owner only).

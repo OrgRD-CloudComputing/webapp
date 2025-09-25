@@ -1,4 +1,3 @@
-// src/server.js (CommonJS)
 const express = require('express');
 const dotenv = require('dotenv');
 const pino = require('pino');
@@ -19,7 +18,7 @@ const setNoCache = (res) => {
   res.set('X-Content-Type-Options', 'nosniff'); 
 };
 
-// ================== CONTENT-TYPE CHECK (Assignment 2 Enhancement) ==================
+// CONTENT-TYPE CHECK (Assignment 2) 
 app.use((req, res, next) => {
   if (['POST', 'PUT', 'PATCH'].includes(req.method)) {
     const contentType = req.headers['content-type'];
@@ -32,7 +31,7 @@ app.use((req, res, next) => {
 
 app.use(express.json()); // parse JSON body for POST/PUT
 
-// ================== MALFORMED JSON HANDLER ==================
+// MALFORMED JSON HANDLER
 app.use((err, req, res, next) => {
   if (err instanceof SyntaxError && 'body' in err) {
     return res.status(400).json({ message: "Malformed JSON" });
@@ -40,7 +39,7 @@ app.use((err, req, res, next) => {
   next(err);
 });
 
-// ================== HEALTHZ ROUTE (Assignment 1) ==================
+// HEALTHZ ROUTE (Assignment 1) 
 app.use(['/healthz', '/healthz/'], (req, res, next) => {
   if (req.method !== 'GET') {
     setNoCache(res);
@@ -79,7 +78,7 @@ app.get(['/healthz', '/healthz/'], async (req, res) => {
   }
 });
 
-// ================== NEW ROUTES (Assignment 2) ==================
+//  ROUTES (Assignment 2)
 const userRoutes = require('../routes/userRoutes'); 
 logger.info("userRoutes imported in server.js");
 app.use('/v1', userRoutes);
@@ -88,10 +87,14 @@ const productRoutes = require('../routes/productRoutes');
 logger.info("productRoutes imported in server.js");
 app.use('/v1', productRoutes);
 
-// 404 for everything else (return JSON)
+// 404 FALLBACK 
 app.use((req, res) => res.status(404).json({ message: "Not Found" }));
 
-// Start server
+// GLOBAL ERROR HANDLER 
+const errorHandler = require('../middleware/errorHandler');
+app.use(errorHandler);
+
+// START SERVER 
 const port = Number(process.env.PORT || 8080);
 app.listen(port, async () => {
   try {
@@ -102,7 +105,7 @@ app.listen(port, async () => {
   }
 });
 
-// process-level guards
+// PROCESS GUARDS 
 process.on('unhandledRejection', (reason) =>
   logger.error({ msg: 'UnhandledRejection', reason })
 );
