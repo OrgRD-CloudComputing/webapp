@@ -1,96 +1,81 @@
-## Project: Health Check API – Assignment 1
+## Cloud-Native Web Application
 
-## Overview
-
-This assignment implements a backend-only RESTful API with automated database bootstrapping and a health check endpoint.
-It uses PostgreSQL + Sequelize ORM + Express.js.
-
-/healthz endpoint verifies DB connectivity.
-Each request inserts a record into the health_checks table.
-Proper status codes are returned (200, 400, 405, 503).
-Fully automated: no manual SQL needed.
+This project implements a cloud-native web application with RESTful APIs for User and Product management.
+It is built using Node.js, Express, Sequelize, PostgreSQL, and follows the requirements for Assignments 1 & 2.
 
 ## Prerequisites
 
-Docker
-Node.js (v18 or later recommended)
-npm (comes with Node.js)
+Before you begin, ensure you have the following installed:
+Node.js v18+
+npm v9+
+Docker & Docker Compose
+PostgreSQL (or compatible DB, depending on your .env config)
 
-## Setup Instructions
+## Environment Variables
 
-1. Clone or unzip the project
-   cd rutuja_dhatrak_002314623_01
-2. Configure environment variables
-   Create a .env file in the project root (example):
+Create a .env file in the project root with the following variables:
+PORT=8080
+DB_HOST=localhost
+DB_PORT=5433
+DB_NAME=cloudapp
+DB_USER=yourusername
+DB_PASS=yourpassword
+LOG_LEVEL=info
 
-   POSTGRES_USER=app_user
-   POSTGRES_PASSWORD=app_pass
-   POSTGRES_DB=app_db
-   DB_HOST=localhost
-   DB_PORT=5433
-   PORT=8080
-   LOG_LEVEL=info
-   TZ=UTC
-   PGTZ=UTC
+## Setup & Build Instructions
 
-3. Start the database with Docker
-   docker compose up -d
-   Check if running:
-   docker ps
-4. Install dependencies
-   npm install
-5. Start the application
-   npm start
-   This will:
-   Run migrations automatically (npx sequelize-cli db:migrate)
-   Start the API server on http://localhost:8080
-
-## Usage
-
-Health Check Endpoint
-Path: GET /healthz
-Test Cases
-Case 1: Healthy DB
-curl -i http://localhost:8080/healthz
-200 OK
-Cache-Control: no-cache
-Empty body
-Case 2: Unsupported Method
-curl -i -X POST http://localhost:8080/healthz
-405 Method Not Allowed
-Case 3: GET with Payload
-curl -i -X GET http://localhost:8080/healthz -d '{"foo":"bar"}'
-400 Bad Request
-Case 4: DB Failure Simulation
-Stop DB:
-docker compose stop db
-Then:
-curl -i http://localhost:8080/healthz
-503 Service Unavailable
-Restart DB:
-docker compose start db
-Then:
-curl -i http://localhost:8080/healthz
-200 OK again (without restarting app)
-
-## Database Verification
-
-View the health_checks table:
-docker exec -it rutuja_dhatrak_002314623_01-db-1 psql -U app_user -d app_db -c "SELECT \* FROM health_checks ORDER BY check_id DESC LIMIT 10;"
-Each /healthz call adds a new row with an auto-incremented ID and UTC timestamp.
-
-Resetting Database (Optional)
-If you want a fresh DB with no rows:
-docker compose down -v
-docker compose up -d
+Clone the repository
+git clone <repo-url>
+cd <repo-folder>
+Install dependencies
+npm install
+Setup the database
+Start DB with Docker Compose:
+docker compose up -d db
+Run migrations
+npx sequelize-cli db:migrate
+Start the application
 npm start
+App runs at:
+http://localhost:8080
 
-## status codes
+## API Endpoints
 
-Case - Example Request - Expected Response
-Healthy - GET /healthz - 200 OK
-Database Down - GET /healthz (with DB stopped) - 503 Service Unavailable
-Wrong Method - POST /healthz - 405 Method Not Allowed
-Request Body Present - GET /healthz with JSON body - 400 Bad Request
-Query Params Present - GET /healthz?id=1 - 400 Bad Request
-Wrong Path - GET /healthz/123 - 404 Not Found
+## User APIs
+
+POST /v1/user → Create user
+GET /v1/user/self → Get current user (Basic Auth required)
+PUT /v1/user/self → Update user (Basic Auth required)
+PATCH /v1/user/self → Update user (Basic Auth required)
+
+## Product APIs
+
+POST /v1/product → Create product (Basic Auth required)
+GET /v1/product/:product_id → Get product by ID (public)
+PUT /v1/product/:product_id → Update product (owner only, Basic Auth required)
+PATCH /v1/product/:product_id → Update product (owner only, Basic Auth required)
+DELETE /v1/product/:product_id → Delete product (owner only, Basic Auth required)
+
+## Health Check
+
+GET /healthz → Returns 200 if DB is reachable, 503 if not.
+
+## Error Handling
+
+400 Bad Request → Invalid/missing fields, validation errors, duplicate email/SKU
+401 Unauthorized → Missing/invalid Basic Auth credentials
+403 Forbidden → Valid auth but not resource owner
+404 Not Found → Resource doesn’t exist
+415 Unsupported Media Type → Missing or invalid Content-Type: application/json
+503 Service Unavailable → Database unreachable
+500 Internal Server Error → Unexpected issues
+
+## Global error handling is implemented via middleware/errorHandler.js.
+
+## Notes
+
+Passwords are hashed with bcrypt.
+All responses exclude password fields.
+Database IDs use UUIDs.
+Only owners can update/delete their products.
+All request/response payloads must be JSON.
