@@ -41,47 +41,41 @@ http://localhost:8080
 
 ## API Endpoints
 
-Health Check
-GET /healthz → Returns 200 OK if DB is healthy, 503 Service Unavailable if DB down.
-
 ## User APIs
 
-POST /v1/user → Create user.
-GET /v1/user/self → Get user info (Basic Auth required).
-PUT /v1/user/self → Update user info (Basic Auth required).
+POST /v1/user → Create user
+GET /v1/user/self → Get current user (Basic Auth required)
+PUT /v1/user/self → Update user (Basic Auth required)
+PATCH /v1/user/self → Update user (Basic Auth required)
 
 ## Product APIs
 
-POST /v1/product → Create product (Basic Auth required).
-GET /v1/product/:product_id → Get product by ID (public).
-PUT /v1/product/:product_id → Update product (owner only).
-PATCH /v1/product/:product_id → Partial update (owner only).
-DELETE /v1/product/:product_id → Delete product (owner only).
+POST /v1/product → Create product (Basic Auth required)
+GET /v1/product/:product_id → Get product by ID (public)
+PUT /v1/product/:product_id → Update product (owner only, Basic Auth required)
+PATCH /v1/product/:product_id → Update product (owner only, Basic Auth required)
+DELETE /v1/product/:product_id → Delete product (owner only, Basic Auth required)
 
-## Testing
+## Health Check
 
-Use Postman or curl to test APIs.
-Example — Create User
-curl -X POST http://localhost:8080/v1/user \
- -H "Content-Type: application/json" \
- -d '{
-"first_name": "Jane",
-"last_name": "Doe",
-"password": "secret123",
-"username": "jane.doe@example.com"
-}'
-Example — Get Product by ID
-curl -X GET http://localhost:8080/v1/product/<product_id>
-Example — Update Product
-curl -X PUT http://localhost:8080/v1/product/<product_id> \
- -u jane.doe@example.com:secret123 \
- -H "Content-Type: application/json" \
- -d '{"name": "Updated Name", "quantity": 5}'
+GET /healthz → Returns 200 if DB is reachable, 503 if not.
+
+## Error Handling
+
+400 Bad Request → Invalid/missing fields, validation errors, duplicate email/SKU
+401 Unauthorized → Missing/invalid Basic Auth credentials
+403 Forbidden → Valid auth but not resource owner
+404 Not Found → Resource doesn’t exist
+415 Unsupported Media Type → Missing or invalid Content-Type: application/json
+503 Service Unavailable → Database unreachable
+500 Internal Server Error → Unexpected issues
+
+## Global error handling is implemented via middleware/errorHandler.js.
 
 ## Notes
 
-All request/response payloads are JSON only (Content-Type: application/json).
-Passwords are stored securely using bcrypt hashing.
-Authenticated endpoints require Basic Auth (username = email, password = user’s password).
-sku is unique per product and cannot be updated after creation.
-quantity must be ≥ 0.
+Passwords are hashed with bcrypt.
+All responses exclude password fields.
+Database IDs use UUIDs.
+Only owners can update/delete their products.
+All request/response payloads must be JSON.
