@@ -7,8 +7,7 @@ const pino = require('pino');
 dotenv.config();
 
 // load Sequelize models (CommonJS bundle from sequelize-cli)
-// NOTE: server.js is inside src/, so go up one level
-const db = require('../models'); // this resolves to ../models/index.js
+const db = require('../models'); 
 const { sequelize, HealthCheck } = db;
 
 const app = express();
@@ -20,7 +19,28 @@ const setNoCache = (res) => {
   res.set('X-Content-Type-Options', 'nosniff'); 
 };
 
-// Only GET allowed -> 405 for others (including HEAD)
+// ================== CONTENT-TYPE CHECK (Assignment 2 Enhancement) ==================
+app.use((req, res, next) => {
+  if (['POST', 'PUT', 'PATCH'].includes(req.method)) {
+    const contentType = req.headers['content-type'];
+    if (!contentType || !contentType.includes('application/json')) {
+      return res.status(415).json({ message: 'Content-Type must be application/json' });
+    }
+  }
+  next();
+});
+
+app.use(express.json()); // parse JSON body for POST/PUT
+
+// ================== MALFORMED JSON HANDLER ==================
+app.use((err, req, res, next) => {
+  if (err instanceof SyntaxError && 'body' in err) {
+    return res.status(400).json({ message: "Malformed JSON" });
+  }
+  next(err);
+});
+
+// ================== HEALTHZ ROUTE (Assignment 1) ==================
 app.use(['/healthz', '/healthz/'], (req, res, next) => {
   if (req.method !== 'GET') {
     setNoCache(res);
@@ -29,7 +49,6 @@ app.use(['/healthz', '/healthz/'], (req, res, next) => {
   next();
 });
 
-// GET must not have a request body -> 400
 app.use(['/healthz', '/healthz/'], (req, res, next) => {
   const hasCL = Number(req.headers['content-length'] || 0) > 0;
   const hasTE = (req.headers['transfer-encoding'] || '').length > 0;
@@ -40,16 +59,14 @@ app.use(['/healthz', '/healthz/'], (req, res, next) => {
   next();
 });
 
-// Reject query params -> 400
 app.use(['/healthz', '/healthz/'], (req, res, next) => {
   if (Object.keys(req.query).length > 0) {
     setNoCache(res);
-    return res.status(400).end(); // reject /healthz?id=1 etc.
+    return res.status(400).end();
   }
   next();
 });
 
-// Insert row -> 200 on success, 503 on failure. Empty body.
 app.get(['/healthz', '/healthz/'], async (req, res) => {
   try {
     await HealthCheck.create({});
@@ -62,10 +79,19 @@ app.get(['/healthz', '/healthz/'], async (req, res) => {
   }
 });
 
-// 404 for everything else (empty body is fine)
-app.use((req, res) => res.status(404).end());
+// ================== NEW ROUTES (Assignment 2) ==================
+const userRoutes = require('../routes/userRoutes'); 
+logger.info("userRoutes imported in server.js");
+app.use('/v1', userRoutes);
 
-// Start server; log DB connectivity
+const productRoutes = require('../routes/productRoutes');
+logger.info("productRoutes imported in server.js");
+app.use('/v1', productRoutes);
+
+// 404 for everything else (return JSON)
+app.use((req, res) => res.status(404).json({ message: "Not Found" }));
+
+// Start server
 const port = Number(process.env.PORT || 8080);
 app.listen(port, async () => {
   try {
@@ -76,7 +102,6 @@ app.listen(port, async () => {
   }
 });
 
-// TODO unnecessary for this assignment but implemented for later log usage
 // process-level guards
 process.on('unhandledRejection', (reason) =>
   logger.error({ msg: 'UnhandledRejection', reason })
