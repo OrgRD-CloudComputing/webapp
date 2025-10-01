@@ -67,36 +67,97 @@ describe("User API Integration Tests", () => {
     expect(res.statusCode).toBe(403);
   });
 
+   // Non-existent or other user's ID retrieval
+  it("should return 403 for non-existent or other user's ID", async () => {
+    const res = await request(app)
+    .get("/v1/user/00000000-0000-0000-0000-000000000000")
+    .set("Authorization", token);
+
+    expect(res.statusCode).toBe(403);
+  });
+
+
+  // User list retrieval (only if API supports it!)
+  it("should return a list of users (if supported)", async () => {
+    const res = await request(app)
+      .get("/v1/user")
+      .set("Authorization", token);
+
+    if (res.statusCode === 200) {
+      expect(Array.isArray(res.body)).toBe(true);
+      expect(res.body.length).toBeGreaterThan(0);
+    } else {
+      // If not implemented, it should be 404 or 405
+      expect([404, 405]).toContain(res.statusCode);
+    }
+  });
+
   // -------- POST /v1/user --------
-  it("should create a new user with valid data", async () => {
-    const res = await request(app).post("/v1/user").send({
-      email: "new.user@example.com",
-      password: "Password789",
-      first_name: "New",
-      last_name: "User"
+  describe("POST /v1/user", () => {
+    it("should create a new user with valid data", async () => {
+      const user = {
+        email: "new.user@example.com",
+        password: "Password123",
+        first_name: "New",
+        last_name: "User"
+      };
+
+      const res = await request(app).post("/v1/user").send(user);
+
+      expect(res.statusCode).toBe(201);
+      expect(res.body).toHaveProperty("id");
+      expect(res.body).toHaveProperty("username", "new.user@example.com");
+      expect(res.body).toHaveProperty("first_name", "New");
+      expect(res.body).toHaveProperty("last_name", "User");
+      expect(res.body).not.toHaveProperty("password");
+      expect(res.body).toHaveProperty("account_created");
+      expect(res.body).toHaveProperty("account_updated");
     });
 
-    expect(res.statusCode).toBe(201);
-    expect(res.body).toHaveProperty("id");
-    expect(res.body).toHaveProperty("username", "new.user@example.com");
-    expect(res.body).not.toHaveProperty("password");
-  });
-
-  it("should return 400 if required fields are missing", async () => {
-    const res = await request(app).post("/v1/user").send({
-      email: "incomplete@example.com"
+    it("should return 400 if required fields are missing", async () => {
+      const res = await request(app).post("/v1/user").send({
+        email: "incomplete@example.com"
+      });
+      expect(res.statusCode).toBe(400);
     });
-    expect(res.statusCode).toBe(400);
-  });
 
-  it("should return 400 if email already exists", async () => {
-    const res = await request(app).post("/v1/user").send({
-      email: "john.doe@example.com", // already exists
-      password: "Password123",
-      first_name: "Duplicate",
-      last_name: "User"
+    it("should return 400 if email already exists", async () => {
+      const user = {
+        email: "duplicate.user@example.com",
+        password: "Password123",
+        first_name: "Dup",
+        last_name: "User"
+      };
+
+      await request(app).post("/v1/user").send(user); // first create
+      const res = await request(app).post("/v1/user").send(user); // duplicate
+
+      expect(res.statusCode).toBe(400);
     });
-    expect(res.statusCode).toBe(400);
+
+    // Parameterized test for multiple valid input combinations
+    test.each([
+      ["alice.smith@example.org", "Password123!", "Alice", "Smith"],
+      ["bob.jones@example.net", "Passw0rd!", "Bob", "Jones"],
+      ["charlie99@example.com", "SuperSecret1", "Charlie", "Doe"]
+    ])(
+      "should create user successfully with email=%s",
+      async (email, password, first_name, last_name) => {
+        const res = await request(app).post("/v1/user").send({
+          email,
+          password,
+          first_name,
+          last_name
+        });
+
+        expect(res.statusCode).toBe(201);
+        expect(res.body).toHaveProperty("id");
+        expect(res.body).toHaveProperty("username", email);
+        expect(res.body).toHaveProperty("first_name", first_name);
+        expect(res.body).toHaveProperty("last_name", last_name);
+        expect(res.body).not.toHaveProperty("password");
+      }
+    );
   });
 
   // -------- PUT /v1/user/:userId --------
