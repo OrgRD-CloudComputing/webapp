@@ -16,11 +16,6 @@ PostgreSQL (or run via Docker, depending on .env config)
 Environment Variables
 Create a .env file in the project root with the following variables:
 
-# Application
-
-PORT=8080
-LOG_LEVEL=info
-
 # Database (dev)
 
 DB_HOST=localhost
