@@ -2,16 +2,8 @@ const bcrypt = require("bcrypt");
 const { User } = require("../models");
 
 /**
- * Creates a new user account.
- * - Validates required fields (email, password, first_name, last_name).
- * - Checks for duplicate email.
- * - Hashes the password before saving.
- * - Returns user details (without password).
- *
- * @param {*} req - Express request object containing user input in body.
- * @param {*} res - Express response object used to send the response.
- * @param {*} next - Express next middleware function for error handling.
- * @returns {void} Sends 201 with created user details or 400 on validation error.
+ * Create User
+ * POST /v1/user
  */
 const createUser = async (req, res, next) => {
   try {
@@ -37,44 +29,11 @@ const createUser = async (req, res, next) => {
 
     return res.status(201).json({
       id: newUser.id,
-      username: newUser.email, // map email → username
+      username: newUser.email,
       first_name: newUser.first_name,
       last_name: newUser.last_name,
       account_created: newUser.account_created,
       account_updated: newUser.account_updated,
-    });
-  } catch (err) {
-    next(err); // delegate to global error handler
-  }
-};
-
-/**
- * Retrieves details of the authenticated user (self).
- * - Requires user to be attached to req.user by auth middleware.
- * - Reloads from DB to ensure fresh data.
- *
- * @param {*} req - Express request object containing authenticated user.
- * @param {*} res - Express response object used to send the response.
- * @param {*} next - Express next middleware function for error handling.
- * @returns {void} Sends 200 with user details or 401 if unauthorized.
- */
-const getUserSelf = async (req, res, next) => {
-  try {
-    const user = req.user;
-
-    if (!user) {
-      return res.status(401).json({ message: "Unauthorized" });
-    }
-
-    await user.reload(); // ensure DB access
-
-    return res.status(200).json({
-      id: user.id,
-      username: user.email,
-      first_name: user.first_name,
-      last_name: user.last_name,
-      account_created: user.account_created,
-      account_updated: user.account_updated,
     });
   } catch (err) {
     next(err);
@@ -82,30 +41,79 @@ const getUserSelf = async (req, res, next) => {
 };
 
 /**
- * Updates allowed fields of the authenticated user (self).
- * - Forbids updates to email, username, and account_created.
- * - Allows updating first_name, last_name, and password (hashed).
- * - Sets account_updated timestamp automatically.
- *
- * @param {*} req - Express request object containing update data in body.
- * @param {*} res - Express response object used to send the response.
- * @param {*} next - Express next middleware function for error handling.
- * @returns {void} Sends 204 on success, or 400 if invalid update request.
+ * Get User
+ * GET /v1/user/:userId
  */
-const updateUserSelf = async (req, res, next) => {
+const getUser = async (req, res, next) => {
   try {
-    const user = req.user;
+    const { userId } = req.params;
+
+    console.log("req.user.id from DB:", req.user.id);
+    console.log("userId from URL param:", userId);
+
+
+    // must be authenticated
+    if (!req.user) {
+      return res.status(401).json({ message: "Unauthorized" });
+    }
+
+    // only allow self
+    if (String(req.user.id) !== String(userId)) {
+  return res.status(403).json({ message: "Forbidden" });
+    }
+
+    await req.user.reload();
+
+    return res.status(200).json({
+      id: req.user.id,
+      username: req.user.email,
+      first_name: req.user.first_name,
+      last_name: req.user.last_name,
+      account_created: req.user.account_created,
+      account_updated: req.user.account_updated,
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
+/**
+ * Update User
+ * PUT /v1/user/:userId
+ */
+const updateUser = async (req, res, next) => {
+  try {
+    const { userId } = req.params;
+
+    if (!req.user) {
+      return res.status(401).json({ message: "Unauthorized" });
+    }
+
+    if (String(req.user.id) !== String(userId)) {
+  return res.status(403).json({ message: "Forbidden" });
+    }
+
     const { first_name, last_name, password, email, username, account_created } =
       req.body;
 
-    // Reject forbidden fields
+    // forbid updates to immutable fields
     if (email || username || account_created) {
       return res.status(400).json({ message: "Cannot update these fields" });
     }
 
     let updatedFields = {};
-    if (first_name) updatedFields.first_name = first_name;
-    if (last_name) updatedFields.last_name = last_name;
+    if (first_name) {
+      if (typeof first_name !== "string") {
+        return res.status(400).json({ message: "Invalid first_name" });
+      }
+      updatedFields.first_name = first_name;
+    }
+    if (last_name) {
+      if (typeof last_name !== "string") {
+        return res.status(400).json({ message: "Invalid last_name" });
+      }
+      updatedFields.last_name = last_name;
+    }
     if (password) {
       const hashedPassword = await bcrypt.hash(password, 10);
       updatedFields.password = hashedPassword;
@@ -116,12 +124,12 @@ const updateUserSelf = async (req, res, next) => {
     }
 
     updatedFields.account_updated = new Date();
-    await user.update(updatedFields);
+    await req.user.update(updatedFields);
 
-    return res.status(204).end(); // assignment spec
+    return res.status(204).end();
   } catch (err) {
     next(err);
   }
 };
 
-module.exports = { createUser, getUserSelf, updateUserSelf };
+module.exports = { createUser, getUser, updateUser };

@@ -1,26 +1,20 @@
 const express = require("express");
-const { createUser, getUserSelf, updateUserSelf } = require("../controllers/userController");
-const basicAuth = require("../middleware/auth"); 
+const { createUser, getUser, updateUser } = require("../controllers/userController");
+const basicAuth = require("../middleware/auth");
 
 const router = express.Router();
 
-// Create User
+// Create User (public)
 router.post("/user", createUser);
 
-console.log("userRoutes file executed");
+// Get User (by id, requires auth)
+router.get("/user/:userId", basicAuth, getUser);
 
-// Get User (self) → requires auth
-router.get("/user/self", basicAuth, getUserSelf);
+// Update User (by id, requires auth)
+router.put("/user/:userId", basicAuth, updateUser);
 
 router.get("/ping", (req, res) => {
   res.send("pong");
 });
-
-// Update User (self)
-router.put("/user/self", basicAuth, updateUserSelf);
-
-
-console.log("userRoutes loaded");
-
 
 module.exports = router;

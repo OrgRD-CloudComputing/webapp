@@ -8,7 +8,7 @@ services:
       TZ: "${TZ}"
       PGTZ: "${PGTZ}"
     ports:
-      - "5433:5432" # changing port to 5433 to avoid conflicts with local postgres instance
+      - "5433:5432" # dev DB on 5433
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -17,6 +17,23 @@ services:
       timeout: 3s
       retries: 10
 
+  test-db:
+    image: postgres:14
+    environment:
+      POSTGRES_USER: "test_user"
+      POSTGRES_PASSWORD: "test_pass"
+      POSTGRES_DB: "app_test"
+      TZ: "UTC"
+      PGTZ: "UTC"
+    ports:
+      - "5434:5432" # test DB on 5434
+    tmpfs:
+      - /var/lib/postgresql/data # ephemeral; wiped when container stops
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U test_user -d app_test"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
 volumes:
   pgdata:
-

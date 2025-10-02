@@ -37,8 +37,8 @@ const basicAuth = async (req, res, next) => {
     // Look up user 
     const user = await User.findOne({ where: { email } });
     if (!user) {
-      console.log("User not found");
-      return res.status(403).json({ message: "Forbidden: user not found" });
+    console.log("User not found");
+    return res.status(401).json({ message: "Unauthorized: user not found" });
     }
     console.log("User found in DB, checking password...");
 
@@ -46,7 +46,7 @@ const basicAuth = async (req, res, next) => {
     const validPassword = await bcrypt.compare(password, user.password);
     if (!validPassword) {
       console.log("Invalid password");
-      return res.status(403).json({ message: "Forbidden: invalid credentials" });
+      return res.status(401).json({ message: "Unauthorized: invalid credentials" });
     }
 
     // Attach user to request

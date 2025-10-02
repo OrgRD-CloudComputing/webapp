@@ -1,0 +1,54 @@
+name: CI Integration Tests
+
+on:
+  pull_request:
+    branches: ["main"]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:14
+        env:
+          POSTGRES_USER: ${{ secrets.POSTGRES_TEST_USER }}
+          POSTGRES_PASSWORD: ${{ secrets.POSTGRES_TEST_PASSWORD }}
+          POSTGRES_DB: ${{ secrets.POSTGRES_TEST_DB }}
+        ports:
+          - 5434:5432 # container:5432 → runner:5434 (matches TEST_DB_PORT)
+        options: >-
+          --health-cmd="pg_isready -U postgres"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v3
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v3
+        with:
+          node-version: 20.19.5
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Run DB migrations
+        env:
+          POSTGRES_TEST_USER: ${{ secrets.POSTGRES_TEST_USER }}
+          POSTGRES_TEST_PASSWORD: ${{ secrets.POSTGRES_TEST_PASSWORD }}
+          POSTGRES_TEST_DB: ${{ secrets.POSTGRES_TEST_DB }}
+          TEST_DB_HOST: localhost
+          TEST_DB_PORT: 5434
+        run: npx sequelize-cli db:migrate --env test
+
+      - name: Run tests
+        env:
+          POSTGRES_TEST_USER: ${{ secrets.POSTGRES_TEST_USER }}
+          POSTGRES_TEST_PASSWORD: ${{ secrets.POSTGRES_TEST_PASSWORD }}
+          POSTGRES_TEST_DB: ${{ secrets.POSTGRES_TEST_DB }}
+          TEST_DB_HOST: localhost
+          TEST_DB_PORT: 5434
+        run: npm test
