@@ -8,17 +8,24 @@ jobs:
   test:
     runs-on: ubuntu-latest
 
+    # Make secrets available as job-level env variables
+    env:
+      POSTGRES_USER: ${{ secrets.POSTGRES_TEST_USER }}
+      POSTGRES_PASSWORD: ${{ secrets.POSTGRES_TEST_PASSWORD }}
+      POSTGRES_DB: ${{ secrets.POSTGRES_TEST_DB }}
+      TEST_DB_PORT: 5434
+
     services:
       postgres:
         image: postgres:14
         env:
-          POSTGRES_USER: ${{ secrets.POSTGRES_TEST_USER }}
-          POSTGRES_PASSWORD: ${{ secrets.POSTGRES_TEST_PASSWORD }}
-          POSTGRES_DB: ${{ secrets.POSTGRES_TEST_DB }}
+          POSTGRES_USER: ${{ env.POSTGRES_USER }}
+          POSTGRES_PASSWORD: ${{ env.POSTGRES_PASSWORD }}
+          POSTGRES_DB: ${{ env.POSTGRES_DB }}
         ports:
-          - 5434:5432 # container:5432 → runner:5434 (matches TEST_DB_PORT)
+          - 5434:5432
         options: >-
-          --health-cmd="pg_isready -U postgres"
+          --health-cmd="pg_isready -U $POSTGRES_USER -d $POSTGRES_DB"
           --health-interval=10s
           --health-timeout=5s
           --health-retries=5
@@ -35,20 +42,20 @@ jobs:
       - name: Install dependencies
         run: npm install
 
-      - name: Run DB migrations
-        env:
-          POSTGRES_TEST_USER: ${{ secrets.POSTGRES_TEST_USER }}
-          POSTGRES_TEST_PASSWORD: ${{ secrets.POSTGRES_TEST_PASSWORD }}
-          POSTGRES_TEST_DB: ${{ secrets.POSTGRES_TEST_DB }}
-          TEST_DB_HOST: localhost
-          TEST_DB_PORT: 5434
+      - name: Run database migrations
         run: npx sequelize-cli db:migrate --env test
+        env:
+          DB_HOST: localhost
+          DB_PORT: ${{ env.TEST_DB_PORT }}
+          DB_NAME: ${{ env.POSTGRES_DB }}
+          DB_USER: ${{ env.POSTGRES_USER }}
+          DB_PASS: ${{ env.POSTGRES_PASSWORD }}
 
       - name: Run tests
-        env:
-          POSTGRES_TEST_USER: ${{ secrets.POSTGRES_TEST_USER }}
-          POSTGRES_TEST_PASSWORD: ${{ secrets.POSTGRES_TEST_PASSWORD }}
-          POSTGRES_TEST_DB: ${{ secrets.POSTGRES_TEST_DB }}
-          TEST_DB_HOST: localhost
-          TEST_DB_PORT: 5434
         run: npm test
+        env:
+          DB_HOST: localhost
+          DB_PORT: ${{ env.TEST_DB_PORT }}
+          DB_NAME: ${{ env.POSTGRES_DB }}
+          DB_USER: ${{ env.POSTGRES_USER }}
+          DB_PASS: ${{ env.POSTGRES_PASSWORD }}
