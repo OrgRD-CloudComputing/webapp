@@ -35,7 +35,7 @@ describe("User API Integration Tests", () => {
 
     expect(res.statusCode).toBe(200);
     expect(res.body).toHaveProperty("id", userId);
-    expect(res.body).toHaveProperty("username", "john.doe@example.com");
+    expect(res.body).toHaveProperty("username", "john.doe");
     expect(res.body).not.toHaveProperty("password");
   });
 
