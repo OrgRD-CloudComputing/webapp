@@ -2,25 +2,22 @@ const request = require("supertest");
 const { app } = require("../src/app");
 const { sequelize } = require("../models");
 
-describe("Service Unavailable Tests", () => {
-  afterAll(async () => {
-    await sequelize.close();
-  });
+describe("Service Unavailable Handler", () => {
+  it("should return 503 when DB query fails", async () => {
+    // Mock a Sequelize failure
+    jest.spyOn(sequelize, "query").mockRejectedValueOnce({
+  name: "SequelizeConnectionError",
+  message: "DB down"
+});
 
-  it("should return 503 if DB is unavailable (manual DB stop test)", async () => {
-    // Make a request that requires DB access
-    const res = await request(app).get("/v1/user/00000000-0000-0000-0000-000000000000");
+    const res = await request(app).get("/v1/user/00000000-0000-0000-0000-000000000000").auth("testuser@example.com", "Password123");
 
-    // If DB is running, it won't be 503 → that's okay
-    if (res.statusCode !== 503) {
-      console.log(`DB available, got ${res.statusCode}, skipping 503 assertion`);
-      expect([200, 401, 403, 404]).toContain(res.statusCode);
-    } else {
-      // If DB is actually down, check error handler
-      expect(res.body).toHaveProperty(
-        "message",
-        "Service unavailable: database not reachable"
-      );
-    }
+    expect(res.statusCode).toBe(503);
+    expect(res.body).toHaveProperty(
+      "message",
+      "Service unavailable: database not reachable"
+    );
+
+    jest.restoreAllMocks();
   });
 });
