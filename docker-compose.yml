@@ -20,9 +20,9 @@ services:
   test-db:
     image: postgres:14
     environment:
-      POSTGRES_USER: "test_user"
-      POSTGRES_PASSWORD: "test_pass"
-      POSTGRES_DB: "app_test"
+      POSTGRES_USER: "${POSTGRES_TEST_USER}"
+      POSTGRES_PASSWORD: "${POSTGRES_TEST_PASSWORD}"
+      POSTGRES_DB: "${POSTGRES_TEST_DB}"
       TZ: "UTC"
       PGTZ: "UTC"
     ports:
@@ -30,7 +30,7 @@ services:
     tmpfs:
       - /var/lib/postgresql/data # ephemeral; wiped when container stops
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U test_user -d app_test"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_TEST_USER} -d ${POSTGRES_TEST_DB}"]
       interval: 5s
       timeout: 3s
       retries: 10

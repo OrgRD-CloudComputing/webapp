@@ -109,5 +109,3 @@ All API responses exclude password fields.
 Database IDs use UUIDs.
 Only owners can update/delete their products.
 All request/response payloads must be JSON.
-
-## updating readme for assignment 3 review
