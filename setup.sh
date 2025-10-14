@@ -170,3 +170,6 @@ echo "Test DB:      localhost:5434  (${POSTGRES_TEST_USER})"
 echo "App dir:      $APP_DIR"
 echo "Run app:      cd $APP_DIR && npm start"
 echo "-----------------------------------------------------------"
+echo "Starting the application..."
+cd "$APP_DIR"
+npm start

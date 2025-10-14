@@ -1,4 +1,5 @@
 .env
 .env.test
 .DS_Store
+destroy.sh
 node_modules
