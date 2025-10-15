@@ -93,6 +93,15 @@ jobs:
           cp packer/csye6225.service app-artifact/ || true
           ls -la app-artifact
 
+      - name: Debug artifact folder
+        run: |
+          echo "Current working directory:"
+          pwd
+          echo "Listing repo root:"
+          ls -la
+          echo "Listing app-artifact:"
+          ls -la app-artifact || echo "❌ app-artifact not found"
+
       # ---------------------------------------------------
       # 7. Setup Packer and validate template
       # ---------------------------------------------------
