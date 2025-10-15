@@ -24,24 +24,22 @@ source "amazon-ebs" "ubuntu" {
   ssh_username  = "ubuntu"
   ami_name      = "csye6225-custom-{{timestamp}}"
 
+  
   ami_users = ["531572985536"]
-
 }
-
 
 build {
   sources = ["source.amazon-ebs.ubuntu"]
 
   provisioner "shell" {
-  script = "packer/install_dependencies.sh"
-}
+    script = "packer/install_dependencies.sh"
+  }
 
-provisioner "shell" {
-  script = "packer/copy_artifacts.sh"
-}
+  provisioner "shell" {
+    script = "packer/copy_artifacts.sh"
+  }
 
-provisioner "shell" {
-  script = "packer/setup_service.sh"
-}
-
+  provisioner "shell" {
+    script = "packer/setup_service.sh"
+  }
 }
