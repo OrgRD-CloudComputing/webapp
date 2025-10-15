@@ -1,0 +1,47 @@
+packer {
+  required_plugins {
+    amazon = {
+      version = ">= 1.2.0"
+      source  = "github.com/hashicorp/amazon"
+    }
+  }
+}
+
+source "amazon-ebs" "ubuntu" {
+  region = "us-east-1"
+
+  source_ami_filter {
+    filters = {
+      name                = "ubuntu/images/*ubuntu-noble-24.04-amd64-server-*"
+      root-device-type    = "ebs"
+      virtualization-type = "hvm"
+    }
+    owners      = ["099720109477"] # Canonical
+    most_recent = true
+  }
+
+  instance_type = "t2.micro"
+  ssh_username  = "ubuntu"
+  ami_name      = "csye6225-custom-{{timestamp}}"
+
+  ami_users = ["531572985536"]
+
+}
+
+
+build {
+  sources = ["source.amazon-ebs.ubuntu"]
+
+  provisioner "shell" {
+  script = "packer/install_dependencies.sh"
+}
+
+provisioner "shell" {
+  script = "packer/copy_artifacts.sh"
+}
+
+provisioner "shell" {
+  script = "packer/setup_service.sh"
+}
+
+}

@@ -1,0 +1,28 @@
+name: Packer Format & Validate
+
+on:
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  packer-check:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Packer
+        uses: hashicorp/setup-packer@v3
+        with:
+          version: latest
+
+      - name: Format check
+        run: packer fmt -check .
+
+      - name: Initialize Packer plugins
+        run: packer init packer/
+
+      - name: Validate template
+        run: packer validate packer/template.pkr.hcl
