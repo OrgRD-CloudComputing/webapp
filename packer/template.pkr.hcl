@@ -53,10 +53,11 @@ source "amazon-ebs" "ubuntu" {
 build {
   sources = ["source.amazon-ebs.ubuntu"]
 
+  # Copy the built artifact from the GitHub Actions runner into the AMI
   provisioner "file" {
-    source      = "/tmp/app"
+    source      = "app-artifact"
     destination = "/tmp/app"
-  }
+    }
   
   provisioner "shell" {
     script = "packer/install_dependencies.sh"

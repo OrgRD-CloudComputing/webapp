@@ -88,12 +88,10 @@ jobs:
       # ---------------------------------------------------
       - name: Build application artifact
         run: |
-          echo "Preparing /tmp/app artifact..."
-          mkdir -p /tmp/app
-          rsync -av --exclude='node_modules' --exclude='.git' ./ /tmp/app/
-          cp packer/csye6225.service /tmp/app/ || true
-          echo "Contents of /tmp/app:"
-          ls -la /tmp/app
+          mkdir -p app-artifact
+          rsync -av --exclude='node_modules' --exclude='.git' ./ app-artifact/
+          cp packer/csye6225.service app-artifact/ || true
+          ls -la app-artifact
 
       # ---------------------------------------------------
       # 7. Setup Packer and validate template
