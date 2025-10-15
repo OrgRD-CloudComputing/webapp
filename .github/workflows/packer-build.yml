@@ -67,8 +67,10 @@ jobs:
       - name: Build application artifact
         run: |
           mkdir -p /tmp/app
-          rsync -av --exclude='node_modules' --exclude='.git' ./ /tmp/app/
-          cp packer/csye6225.service /tmp/app/
+          cp -r . /tmp/app      
+          rm -rf /tmp/app/node_modules
+          rm -rf /tmp/app/.git
+          cp packer/csye6225.service /tmp/app/ || true
 
       - name: Setup Packer
         uses: hashicorp/setup-packer@v3
