@@ -7,6 +7,27 @@ packer {
   }
 }
 
+# =======================
+# Variable Definitions
+# =======================
+variable "db_user" {
+  type    = string
+  default = ""
+}
+
+variable "db_password" {
+  type    = string
+  default = ""
+}
+
+variable "db_name" {
+  type    = string
+  default = ""
+}
+
+# =======================
+# Source Configuration
+# =======================
 source "amazon-ebs" "ubuntu" {
   region = "us-east-1"
 
@@ -24,16 +45,23 @@ source "amazon-ebs" "ubuntu" {
   ssh_username  = "ubuntu"
   ami_name      = "csye6225-custom-{{timestamp}}"
 
-  
   ami_users = ["531572985536"]
 }
 
+# =======================
+# Build Configuration
+# =======================
 build {
   sources = ["source.amazon-ebs.ubuntu"]
 
   provisioner "shell" {
-    script = "packer/install_dependencies.sh"
-  }
+  script = "packer/install_dependencies.sh"
+  environment_vars = [
+    "DB_USER={{ .db_user }}",
+    "DB_PASSWORD={{ .db_password }}",
+    "DB_NAME={{ .db_name }}"
+  ]
+}
 
   provisioner "shell" {
     script = "packer/copy_artifacts.sh"

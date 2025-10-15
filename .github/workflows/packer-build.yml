@@ -9,13 +9,20 @@ jobs:
   build-ami:
     runs-on: ubuntu-latest
 
+    env:
+      # Test DB for integration tests
+      POSTGRES_USER: ${{ secrets.POSTGRES_TEST_USER }}
+      POSTGRES_PASSWORD: ${{ secrets.POSTGRES_TEST_PASSWORD }}
+      POSTGRES_DB: ${{ secrets.POSTGRES_TEST_DB }}
+      TEST_DB_PORT: 5434
+
     services:
       postgres:
         image: postgres:16
         env:
-          POSTGRES_USER: ${{ secrets.POSTGRES_TEST_USER }}
-          POSTGRES_PASSWORD: ${{ secrets.POSTGRES_TEST_PASSWORD }}
-          POSTGRES_DB: ${{ secrets.POSTGRES_TEST_DB }}
+          POSTGRES_USER: ${{ env.POSTGRES_USER }}
+          POSTGRES_PASSWORD: ${{ env.POSTGRES_PASSWORD }}
+          POSTGRES_DB: ${{ env.POSTGRES_DB }}
         ports:
           - 5434:5432
         options: >-
@@ -39,7 +46,7 @@ jobs:
       - name: Wait for Postgres
         run: |
           for i in {1..20}; do
-            if pg_isready -h 127.0.0.1 -p 5434 -U "${{ secrets.POSTGRES_TEST_USER }}" -d "${{ secrets.POSTGRES_TEST_DB }}"; then
+            if pg_isready -h 127.0.0.1 -p $TEST_DB_PORT -U "$POSTGRES_USER" -d "$POSTGRES_DB"; then
               echo "Postgres is ready"
               break
             fi
@@ -50,11 +57,11 @@ jobs:
       - name: Run integration tests
         env:
           NODE_ENV: test
-          TEST_DB_USER: ${{ secrets.POSTGRES_TEST_USER }}
-          TEST_DB_PASSWORD: ${{ secrets.POSTGRES_TEST_PASSWORD }}
-          TEST_DB_NAME: ${{ secrets.POSTGRES_TEST_DB }}
+          POSTGRES_TEST_USER: ${{ env.POSTGRES_USER }}
+          POSTGRES_TEST_PASSWORD: ${{ env.POSTGRES_PASSWORD }}
+          POSTGRES_TEST_DB: ${{ env.POSTGRES_DB }}
           TEST_DB_HOST: 127.0.0.1
-          TEST_DB_PORT: 5434
+          TEST_DB_PORT: ${{ env.TEST_DB_PORT }}
         run: npm test
 
       - name: Build application artifact
@@ -82,8 +89,9 @@ jobs:
         run: packer validate packer/template.pkr.hcl
 
       - name: Build Custom AMI
-        env:
-          APP_DB_USER: ${{ secrets.APP_DB_USER }}
-          APP_DB_PASSWORD: ${{ secrets.APP_DB_PASSWORD }}
-          APP_DB_NAME: ${{ secrets.APP_DB_NAME }}
-        run: packer build packer/template.pkr.hcl
+        run: |
+          packer build \
+            -var "db_user=${{ secrets.APP_DB_USER }}" \
+            -var "db_password=${{ secrets.APP_DB_PASSWORD }}" \
+            -var "db_name=${{ secrets.APP_DB_NAME }}" \
+            packer/template.pkr.hcl
