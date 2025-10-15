@@ -84,9 +84,9 @@ chown -R "$APP_USER:$APP_GROUP" "$APP_DIR"
 cd "$APP_DIR"
 
 # ---------------------------------------------------------------
-# 7. Create .env and .env.test securely (non-interactive)
+# 7. Create .env securely (non-interactive)
 # ---------------------------------------------------------------
-echo "Setting up environment files..."
+echo "Setting up environment file..."
 
 POSTGRES_USER="${POSTGRES_USER:-app_user}"
 POSTGRES_PASSWORD="${POSTGRES_PASSWORD:-$(openssl rand -hex 12)}"
@@ -103,6 +103,13 @@ POSTGRES_PASSWORD=$POSTGRES_PASSWORD
 POSTGRES_DB=$POSTGRES_DB
 DB_HOST=localhost
 DB_PORT=5433
+
+POSTGRES_TEST_USER=$POSTGRES_TEST_USER
+POSTGRES_TEST_PASSWORD=$POSTGRES_TEST_PASSWORD
+POSTGRES_TEST_DB=$POSTGRES_TEST_DB
+TEST_DB_HOST=localhost
+TEST_DB_PORT=5434
+
 PORT=8080
 LOG_LEVEL=info
 TZ=UTC
@@ -110,28 +117,14 @@ PGTZ=UTC
 EOF
 fi
 
-if [ ! -f ".env.test" ]; then
-  echo "Creating .env.test ..."
-  cat <<EOF > .env.test
-POSTGRES_TEST_USER=$POSTGRES_TEST_USER
-POSTGRES_TEST_PASSWORD=$POSTGRES_TEST_PASSWORD
-POSTGRES_TEST_DB=$POSTGRES_TEST_DB
-TEST_DB_HOST=localhost
-TEST_DB_PORT=5434
-PORT=8080
-LOG_LEVEL=warn
-TZ=UTC
-PGTZ=UTC
-EOF
-fi
-chown "$APP_USER:$APP_GROUP" .env .env.test
+chown "$APP_USER:$APP_GROUP" .env
 
 # ---------------------------------------------------------------
 # 8. Start Docker containers and wait for DBs
 # ---------------------------------------------------------------
 echo "Starting Docker containers..."
 docker compose down -v || true
-docker compose --env-file .env --env-file .env.test up -d
+docker compose --env-file .env up -d
 
 echo "Waiting for PostgreSQL (main & test) to become healthy..."
 for i in {1..20}; do
@@ -154,7 +147,7 @@ npm install --unsafe-perm
 npm install -g dotenv-cli
 
 echo "Running Jest tests..."
-if npx dotenv -e .env.test -- npx jest --runInBand; then
+if npx dotenv -e .env -- npx jest --runInBand; then
   echo "Tests executed successfully!"
 else
   echo "Some tests may have failed (likely during DB initialization)."
@@ -165,8 +158,8 @@ fi
 # ---------------------------------------------------------------
 echo "-----------------------------------------------------------"
 echo "Setup complete!"
-echo "Main DB:      localhost:5433  (${POSTGRES_USER})"
-echo "Test DB:      localhost:5434  (${POSTGRES_TEST_USER})"
+echo "Main DB:      localhost:$DB_PORT  ($POSTGRES_USER)"
+echo "Test DB:      localhost:$TEST_DB_PORT  ($POSTGRES_TEST_USER)"
 echo "App dir:      $APP_DIR"
 echo "Run app:      cd $APP_DIR && npm start"
 echo "-----------------------------------------------------------"
