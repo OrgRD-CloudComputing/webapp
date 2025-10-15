@@ -11,7 +11,7 @@ sudo apt install -y ca-certificates curl gnupg lsb-release unzip
 curl -fsSL https://deb.nodesource.com/setup_20.x | sudo -E bash -
 sudo apt install -y nodejs
 
-# Install PostgreSQL locally
+# Install PostgreSQL
 sudo apt install -y postgresql postgresql-contrib
 
 # Create non-login user for the application
@@ -24,12 +24,19 @@ fi
 sudo systemctl enable postgresql
 sudo systemctl start postgresql
 
-# Use environment variables injected from GitHub Actions
-DB_USER="${APP_DB_USER}"
-DB_PASSWORD="${APP_DB_PASSWORD}"
-DB_NAME="${APP_DB_NAME}"
+# ============================
+# Configure PostgreSQL using Packer vars
+# ============================
+DB_USER="${DB_USER}"
+DB_PASSWORD="${DB_PASSWORD}"
+DB_NAME="${DB_NAME}"
 
 echo "---- Configuring PostgreSQL ----"
+if [ -z "$DB_USER" ] || [ -z "$DB_PASSWORD" ] || [ -z "$DB_NAME" ]; then
+  echo "❌ ERROR: DB variables are not set properly."
+  exit 1
+fi
+
 sudo -u postgres psql -tc "SELECT 1 FROM pg_roles WHERE rolname='${DB_USER}'" | grep -q 1 || \
   sudo -u postgres psql -c "CREATE USER ${DB_USER} WITH PASSWORD '${DB_PASSWORD}';"
 
