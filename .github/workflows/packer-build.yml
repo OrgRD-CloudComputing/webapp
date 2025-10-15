@@ -127,7 +127,7 @@ jobs:
           aws-region: ${{ secrets.AWS_REGION }}
 
       - name: Validate Packer template
-        run: packer validate -syntax-only packer/template.pkr.hcl
+        run: packer validate packer/template.pkr.hcl
 
       # ---------------------------------------------------
       # 9. Build Custom AMI

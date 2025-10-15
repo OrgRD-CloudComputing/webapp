@@ -25,4 +25,4 @@ jobs:
         run: packer init packer/
 
       - name: Validate template
-        run: packer validate packer/template.pkr.hcl
+        run: packer validate -syntax-only packer/template.pkr.hcl
