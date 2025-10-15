@@ -91,7 +91,7 @@ jobs:
       - name: Build Custom AMI
         run: |
           packer build \
-            -var "db_user=${{ secrets.APP_DB_USER }}" \
-            -var "db_password=${{ secrets.APP_DB_PASSWORD }}" \
-            -var "db_name=${{ secrets.APP_DB_NAME }}" \
-            packer/template.pkr.hcl
+             -var "db_user=${{ secrets.APP_DB_USER }}" \
+             -var "db_password=${{ secrets.APP_DB_PASSWORD }}" \
+             -var "db_name=${{ secrets.APP_DB_NAME }}" \
+             packer/template.pkr.hcl
