@@ -24,10 +24,10 @@ fi
 sudo systemctl enable postgresql
 sudo systemctl start postgresql
 
-# Read DB credentials from environment (injected by GitHub Actions)
-DB_USER="${POSTGRES_USER}"
-DB_PASSWORD="${POSTGRES_PASSWORD}"
-DB_NAME="${POSTGRES_DB}"
+# Use environment variables injected from GitHub Actions
+DB_USER="${APP_DB_USER}"
+DB_PASSWORD="${APP_DB_PASSWORD}"
+DB_NAME="${APP_DB_NAME}"
 
 echo "---- Configuring PostgreSQL ----"
 sudo -u postgres psql -tc "SELECT 1 FROM pg_roles WHERE rolname='${DB_USER}'" | grep -q 1 || \

@@ -9,26 +9,13 @@ jobs:
   build-ami:
     runs-on: ubuntu-latest
 
-    # Job-level env (just like CI Integration Tests workflow)
-    env:
-      # Test DB (for integration tests)
-      POSTGRES_USER: ${{ secrets.POSTGRES_TEST_USER }}
-      POSTGRES_PASSWORD: ${{ secrets.POSTGRES_TEST_PASSWORD }}
-      POSTGRES_DB: ${{ secrets.POSTGRES_TEST_DB }}
-      TEST_DB_PORT: 5434
-
-      # App DB (used during AMI build)
-      APP_DB_USER: ${{ secrets.APP_DB_USER }}
-      APP_DB_PASSWORD: ${{ secrets.APP_DB_PASSWORD }}
-      APP_DB_NAME: ${{ secrets.APP_DB_NAME }}
-
     services:
       postgres:
         image: postgres:16
         env:
-          POSTGRES_USER: ${{ env.POSTGRES_USER }}
-          POSTGRES_PASSWORD: ${{ env.POSTGRES_PASSWORD }}
-          POSTGRES_DB: ${{ env.POSTGRES_DB }}
+          POSTGRES_USER: ${{ secrets.POSTGRES_TEST_USER }}
+          POSTGRES_PASSWORD: ${{ secrets.POSTGRES_TEST_PASSWORD }}
+          POSTGRES_DB: ${{ secrets.POSTGRES_TEST_DB }}
         ports:
           - 5434:5432
         options: >-
@@ -52,7 +39,7 @@ jobs:
       - name: Wait for Postgres
         run: |
           for i in {1..20}; do
-            if pg_isready -h 127.0.0.1 -p $TEST_DB_PORT -U "$POSTGRES_USER" -d "$POSTGRES_DB"; then
+            if pg_isready -h 127.0.0.1 -p 5434 -U "${{ secrets.POSTGRES_TEST_USER }}" -d "${{ secrets.POSTGRES_TEST_DB }}"; then
               echo "Postgres is ready"
               break
             fi
@@ -63,11 +50,11 @@ jobs:
       - name: Run integration tests
         env:
           NODE_ENV: test
-          POSTGRES_TEST_USER: ${{ env.POSTGRES_USER }}
-          POSTGRES_TEST_PASSWORD: ${{ env.POSTGRES_PASSWORD }}
-          POSTGRES_TEST_DB: ${{ env.POSTGRES_DB }}
+          TEST_DB_USER: ${{ secrets.POSTGRES_TEST_USER }}
+          TEST_DB_PASSWORD: ${{ secrets.POSTGRES_TEST_PASSWORD }}
+          TEST_DB_NAME: ${{ secrets.POSTGRES_TEST_DB }}
           TEST_DB_HOST: 127.0.0.1
-          TEST_DB_PORT: ${{ env.TEST_DB_PORT }}
+          TEST_DB_PORT: 5434
         run: npm test
 
       - name: Build application artifact
@@ -96,7 +83,7 @@ jobs:
 
       - name: Build Custom AMI
         env:
-          POSTGRES_USER: ${{ env.APP_DB_USER }}
-          POSTGRES_PASSWORD: ${{ env.APP_DB_PASSWORD }}
-          POSTGRES_DB: ${{ env.APP_DB_NAME }}
+          APP_DB_USER: ${{ secrets.APP_DB_USER }}
+          APP_DB_PASSWORD: ${{ secrets.APP_DB_PASSWORD }}
+          APP_DB_NAME: ${{ secrets.APP_DB_NAME }}
         run: packer build packer/template.pkr.hcl
