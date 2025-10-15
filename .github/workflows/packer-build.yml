@@ -66,11 +66,13 @@ jobs:
 
       - name: Build application artifact
         run: |
+          echo "Creating /tmp/app and copying application files..."
           mkdir -p /tmp/app
-          cp -r . /tmp/app      
-          rm -rf /tmp/app/node_modules
-          rm -rf /tmp/app/.git
+          # Copy everything except node_modules & .git
+          rsync -av --exclude='node_modules' --exclude='.git' ./ /tmp/app/
           cp packer/csye6225.service /tmp/app/ || true
+          echo "Contents of /tmp/app after copy:"
+          ls -la /tmp/app
 
       - name: Setup Packer
         uses: hashicorp/setup-packer@v3
