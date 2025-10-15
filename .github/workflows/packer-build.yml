@@ -13,10 +13,30 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run integration tests
+        run: npm test
+
+      - name: Build application artifact
+        run: |
+          mkdir -p /tmp/app
+          zip -r /tmp/app/app.zip . -x "node_modules/*" ".git/*"
+          cp packer/csye6225.service /tmp/app/ || true
+
       - name: Setup Packer
         uses: hashicorp/setup-packer@v3
         with:
           version: latest
+
+      - name: Initialize Packer plugins
+        run: packer init packer/
 
       - name: Configure AWS Credentials
         uses: aws-actions/configure-aws-credentials@v4
@@ -28,5 +48,5 @@ jobs:
       - name: Validate Packer template
         run: packer validate packer/template.pkr.hcl
 
-      - name: Build Packer AMI
+      - name: Build Custom AMI
         run: packer build packer/template.pkr.hcl

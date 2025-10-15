@@ -21,5 +21,8 @@ jobs:
       - name: Format check
         run: packer fmt -check .
 
+      - name: Initialize Packer plugins
+        run: packer init packer/
+
       - name: Validate template
         run: packer validate packer/template.pkr.hcl
