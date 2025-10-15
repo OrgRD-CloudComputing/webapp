@@ -53,6 +53,11 @@ source "amazon-ebs" "ubuntu" {
 build {
   sources = ["source.amazon-ebs.ubuntu"]
 
+  provisioner "file" {
+    source      = "/tmp/app"
+    destination = "/tmp/app"
+  }
+  
   provisioner "shell" {
     script = "packer/install_dependencies.sh"
     environment_vars = [
