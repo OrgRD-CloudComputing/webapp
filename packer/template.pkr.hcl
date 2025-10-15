@@ -6,23 +6,22 @@ packer {
     }
   }
 }
-
 # =======================
-# Variable Definitions
+# Variable Definitions (with safe defaults)
 # =======================
 variable "db_user" {
   type    = string
-  default = ""
+  default = "placeholder_user"
 }
 
 variable "db_password" {
   type    = string
-  default = ""
+  default = "placeholder_password"
 }
 
 variable "db_name" {
   type    = string
-  default = ""
+  default = "placeholder_db"
 }
 
 # =======================
@@ -57,10 +56,10 @@ build {
   provisioner "shell" {
   script = "packer/install_dependencies.sh"
   environment_vars = [
-    "DB_USER={{ .db_user }}",
-    "DB_PASSWORD={{ .db_password }}",
-    "DB_NAME={{ .db_name }}"
-  ]
+    "DB_USER=${var.db_user}",
+    "DB_PASSWORD=${var.db_password}",
+    "DB_NAME=${var.db_name}"
+    ]
 }
 
   provisioner "shell" {
