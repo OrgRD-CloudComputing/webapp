@@ -33,14 +33,15 @@ build {
   sources = ["source.amazon-ebs.ubuntu"]
 
   provisioner "shell" {
-    script = "install_dependencies.sh"
-  }
+  script = "packer/install_dependencies.sh"
+}
 
-  provisioner "shell" {
-    script = "copy_artifacts.sh"
-  }
+provisioner "shell" {
+  script = "packer/copy_artifacts.sh"
+}
 
-  provisioner "shell" {
-    script = "setup_service.sh"
-  }
+provisioner "shell" {
+  script = "packer/setup_service.sh"
+}
+
 }
