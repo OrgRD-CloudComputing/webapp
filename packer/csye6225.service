@@ -1,17 +1,12 @@
 [Unit]
 Description=CSYE 6225 Node.js Web Application
-After=network.target postgresql.service
+After=network.target postgresql@16-main.service
 
 [Service]
-
 Environment=NODE_ENV=production
-
 WorkingDirectory=/opt/csye6225/app
-
-ExecStart=/usr/bin/node /opt/csye6225/app/app.js
-
+ExecStart=/usr/bin/node /opt/csye6225/app/src/server.js
 Restart=always
-
 User=csye6225
 Group=csye6225
 
