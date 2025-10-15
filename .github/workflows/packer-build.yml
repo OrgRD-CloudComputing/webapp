@@ -5,18 +5,24 @@ on:
     branches:
       - main
 
+permissions:
+  contents: read
+
 jobs:
   build-ami:
     runs-on: ubuntu-latest
 
     env:
-      # Test DB for integration tests
+      # Integration test DB credentials (Test container)
       POSTGRES_USER: ${{ secrets.POSTGRES_TEST_USER }}
       POSTGRES_PASSWORD: ${{ secrets.POSTGRES_TEST_PASSWORD }}
       POSTGRES_DB: ${{ secrets.POSTGRES_TEST_DB }}
       TEST_DB_PORT: 5434
 
     services:
+      # ---------------------------------------------------
+      # 1. Spin up PostgreSQL service for integration tests
+      # ---------------------------------------------------
       postgres:
         image: postgres:16
         env:
@@ -32,17 +38,27 @@ jobs:
           --health-retries=5
 
     steps:
+      # ---------------------------------------------------
+      # 2. Checkout source code
+      # ---------------------------------------------------
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      # ---------------------------------------------------
+      # 3. Setup Node.js and enable dependency caching
+      # ---------------------------------------------------
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: "20"
+          cache: "npm"
 
       - name: Install dependencies
         run: npm ci
 
+      # ---------------------------------------------------
+      # 4. Wait until Postgres service is ready
+      # ---------------------------------------------------
       - name: Wait for Postgres
         run: |
           for i in {1..20}; do
@@ -54,6 +70,9 @@ jobs:
             sleep 2
           done
 
+      # ---------------------------------------------------
+      # 5. Run integration tests
+      # ---------------------------------------------------
       - name: Run integration tests
         env:
           NODE_ENV: test
@@ -64,12 +83,28 @@ jobs:
           TEST_DB_PORT: ${{ env.TEST_DB_PORT }}
         run: npm test
 
+      # ---------------------------------------------------
+      # 6. Build application artifact for Packer
+      # ---------------------------------------------------
       - name: Build application artifact
         run: |
-          mkdir -p /tmp/app
-          rsync -av --exclude='node_modules' --exclude='.git' ./ /tmp/app/
-          cp packer/csye6225.service /tmp/app/
+          mkdir -p app-artifact
+          rsync -av --exclude='node_modules' --exclude='.git' ./ app-artifact/
+          cp packer/csye6225.service app-artifact/ || true
+          ls -la app-artifact
 
+      - name: Debug artifact folder
+        run: |
+          echo "Current working directory:"
+          pwd
+          echo "Listing repo root:"
+          ls -la
+          echo "Listing app-artifact:"
+          ls -la app-artifact || echo "❌ app-artifact not found"
+
+      # ---------------------------------------------------
+      # 7. Setup Packer and validate template
+      # ---------------------------------------------------
       - name: Setup Packer
         uses: hashicorp/setup-packer@v3
         with:
@@ -78,6 +113,12 @@ jobs:
       - name: Initialize Packer plugins
         run: packer init packer/
 
+      - name: Check Packer formatting
+        run: packer fmt -check .
+
+      # ---------------------------------------------------
+      # 8. Configure AWS credentials
+      # ---------------------------------------------------
       - name: Configure AWS Credentials
         uses: aws-actions/configure-aws-credentials@v4
         with:
@@ -88,10 +129,13 @@ jobs:
       - name: Validate Packer template
         run: packer validate packer/template.pkr.hcl
 
+      # ---------------------------------------------------
+      # 9. Build Custom AMI
+      # ---------------------------------------------------
       - name: Build Custom AMI
         run: |
           packer build \
-             -var "db_user=${{ secrets.APP_DB_USER }}" \
-             -var "db_password=${{ secrets.APP_DB_PASSWORD }}" \
-             -var "db_name=${{ secrets.APP_DB_NAME }}" \
-             packer/template.pkr.hcl
+            -var "db_user=${{ secrets.APP_DB_USER }}" \
+            -var "db_password=${{ secrets.APP_DB_PASSWORD }}" \
+            -var "db_name=${{ secrets.APP_DB_NAME }}" \
+            packer/template.pkr.hcl
