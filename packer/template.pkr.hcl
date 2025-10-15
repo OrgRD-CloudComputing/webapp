@@ -55,13 +55,13 @@ build {
   sources = ["source.amazon-ebs.ubuntu"]
 
   provisioner "shell" {
-    script = "packer/install_dependencies.sh"
-    environment_vars = [
-      "DB_USER={{user `db_user`}}",
-      "DB_PASSWORD={{user `db_password`}}",
-      "DB_NAME={{user `db_name`}}"
-    ]
-  }
+  script = "packer/install_dependencies.sh"
+  environment_vars = [
+    "DB_USER={{ .db_user }}",
+    "DB_PASSWORD={{ .db_password }}",
+    "DB_NAME={{ .db_name }}"
+  ]
+}
 
   provisioner "shell" {
     script = "packer/copy_artifacts.sh"
