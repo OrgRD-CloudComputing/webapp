@@ -6,7 +6,7 @@
     "prestart": "npx sequelize-cli db:migrate",
     "start": "node src/server.js",
     "dev": "nodemon src/server.js",
-    "test": "NODE_ENV=test dotenv -e .env.test -- jest --runInBand"
+    "test": "NODE_ENV=test dotenv -e .env -- jest --runInBand"
   },
   "keywords": [],
   "author": "",
