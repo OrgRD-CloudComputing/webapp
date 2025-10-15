@@ -1,14 +1,19 @@
 #!/bin/bash
 set -e
 
+APP_USER="csye6225"
+APP_GROUP="csye6225"
 APP_DIR="/opt/csye6225/app"
+APP_CACHE="/opt/csye6225/.npm"
 
 echo "=============================="
 echo "[COPY] Copying application artifact"
 echo "=============================="
 
+# Ensure app dir exists
 sudo mkdir -p $APP_DIR
 
+# Copy built artifact from /tmp/app
 if [ -d /tmp/app ]; then
   echo "Copying files from /tmp/app to $APP_DIR..."
   sudo cp -r /tmp/app/* $APP_DIR/
@@ -16,17 +21,35 @@ else
   echo "No /tmp/app found — skipping artifact copy."
 fi
 
-# Fix ownership
-sudo chown -R csye6225:csye6225 /opt/csye6225
+# Fix ownership for app directory
+sudo chown -R $APP_USER:$APP_GROUP /opt/csye6225
 
-# Install dependencies
+# --- FIX 1: Ensure /home/csye6225 exists with correct permissions ---
+if [ ! -d "/home/$APP_USER" ]; then
+  echo "Creating /home/$APP_USER..."
+  sudo mkdir -p /home/$APP_USER
+  sudo chown $APP_USER:$APP_GROUP /home/$APP_USER
+  sudo chmod 755 /home/$APP_USER
+fi
+
+# --- FIX 2: Clean up any node_modules copied with artifact ---
+if [ -d "$APP_DIR/node_modules" ]; then
+  echo "Removing existing node_modules before fresh install..."
+  sudo rm -rf "$APP_DIR/node_modules"
+fi
+
+# Create npm cache directory (optional but avoids writing to /home)
+sudo mkdir -p $APP_CACHE
+sudo chown -R $APP_USER:$APP_GROUP $APP_CACHE
+
+# Install production dependencies
 if [ -f "$APP_DIR/package.json" ]; then
   echo "Installing production npm dependencies..."
   cd $APP_DIR
-  sudo -u csye6225 npm ci --omit=dev
+  sudo -u $APP_USER npm ci --omit=dev --cache $APP_CACHE
 fi
 
-# Create .env file
+# Create .env file with database variables
 ENV_FILE="$APP_DIR/.env"
 echo "Creating .env file at $ENV_FILE ..."
 cat <<EOF | sudo tee $ENV_FILE > /dev/null
@@ -41,7 +64,8 @@ TZ=UTC
 PGTZ=UTC
 EOF
 
-sudo chown csye6225:csye6225 $ENV_FILE
+# Secure env file
+sudo chown $APP_USER:$APP_GROUP $ENV_FILE
 sudo chmod 600 $ENV_FILE
 
 echo "=============================="
