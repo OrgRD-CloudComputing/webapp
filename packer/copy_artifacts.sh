@@ -4,7 +4,7 @@ set -e
 APP_USER="csye6225"
 APP_GROUP="csye6225"
 APP_DIR="/opt/csye6225/app"
-APP_CACHE="/opt/csye6225/.npm"
+APP_CACHE="/home/$APP_USER/.npm"
 
 echo "=============================="
 echo "[COPY] Copying application artifact"
