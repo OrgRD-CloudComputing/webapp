@@ -68,6 +68,17 @@ EOF
 sudo chown $APP_USER:$APP_GROUP $ENV_FILE
 sudo chmod 600 $ENV_FILE
 
+# ------------------------------------------
+# Run Sequelize migrations
+# ------------------------------------------
+echo "=============================="
+echo "[MIGRATIONS] Running Sequelize migrations..."
+echo "=============================="
+cd $APP_DIR
+sudo -u $APP_USER npx sequelize-cli db:migrate
+echo "[MIGRATIONS] Completed!"
+
+
 echo "=============================="
 echo "[COPY] Artifact + .env setup complete!"
 echo "=============================="
