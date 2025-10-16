@@ -6,6 +6,7 @@ packer {
     }
   }
 }
+
 # =======================
 # Variable Definitions (with safe defaults)
 # =======================
@@ -24,6 +25,12 @@ variable "db_name" {
   default = "placeholder_db"
 }
 
+variable "ami_users" {
+  type        = list(string)
+  description = "List of AWS account IDs to share the AMI with"
+  default     = []
+}
+
 # =======================
 # Source Configuration
 # =======================
@@ -36,7 +43,7 @@ source "amazon-ebs" "ubuntu" {
       root-device-type    = "ebs"
       virtualization-type = "hvm"
     }
-    owners      = ["099720109477"] # Canonical
+    owners      = ["099720109477"] # Canonical (Ubuntu official)
     most_recent = true
   }
 
@@ -44,7 +51,7 @@ source "amazon-ebs" "ubuntu" {
   ssh_username  = "ubuntu"
   ami_name      = "csye6225-custom-{{timestamp}}"
 
-  ami_users = ["531572985536"]
+  ami_users = var.ami_users  
 }
 
 # =======================
@@ -57,8 +64,8 @@ build {
   provisioner "file" {
     source      = "app-artifact"
     destination = "/tmp/app"
-    }
-  
+  }
+
   provisioner "shell" {
     script = "packer/install_dependencies.sh"
     environment_vars = [

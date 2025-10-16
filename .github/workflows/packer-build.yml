@@ -138,4 +138,5 @@ jobs:
             -var "db_user=${{ secrets.APP_DB_USER }}" \
             -var "db_password=${{ secrets.APP_DB_PASSWORD }}" \
             -var "db_name=${{ secrets.APP_DB_NAME }}" \
+            -var "ami_users=${{ secrets.PACKER_AMI_USERS }}" \
             packer/template.pkr.hcl
