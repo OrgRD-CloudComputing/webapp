@@ -4,7 +4,7 @@ set -e
 APP_USER="csye6225"
 APP_GROUP="csye6225"
 APP_DIR="/opt/csye6225/app"
-APP_CACHE="/opt/csye6225/.npm"
+APP_CACHE="/home/$APP_USER/.npm"
 
 echo "=============================="
 echo "[COPY] Copying application artifact"
@@ -67,6 +67,17 @@ EOF
 # Secure env file
 sudo chown $APP_USER:$APP_GROUP $ENV_FILE
 sudo chmod 600 $ENV_FILE
+
+# ------------------------------------------
+# Run Sequelize migrations
+# ------------------------------------------
+echo "=============================="
+echo "[MIGRATIONS] Running Sequelize migrations..."
+echo "=============================="
+cd $APP_DIR
+sudo -u $APP_USER npx sequelize-cli db:migrate
+echo "[MIGRATIONS] Completed!"
+
 
 echo "=============================="
 echo "[COPY] Artifact + .env setup complete!"
