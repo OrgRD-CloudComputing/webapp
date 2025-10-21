@@ -10,6 +10,7 @@ permissions:
 
 jobs:
   build-ami:
+    if: github.repository == 'OrgRD-CloudComputing/webapp'
     runs-on: ubuntu-latest
 
     env:
@@ -133,6 +134,7 @@ jobs:
       # 9. Build Custom AMI
       # ---------------------------------------------------
       - name: Build Custom AMI
+        if: success()
         run: |
           packer build \
             -var "db_user=${{ secrets.APP_DB_USER }}" \
