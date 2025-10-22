@@ -1,111 +1,145 @@
 ## Cloud-Native Web Application
 
-This project implements a cloud-native web application with RESTful APIs for User and Product management.
-It is built using Node.js, Express, Sequelize, PostgreSQL, and follows requirements from Assignments 1, 2, and 3.
-Assignment 1 → User APIs
-Assignment 2 → Product APIs + Health check + Error handling
-Assignment 3 → Integration tests with Jest + SuperTest, and CI/CD with GitHub Actions
+A full-stack cloud-native web application implementing secure RESTful APIs for User and Product management. Built with Node.js, Express, Sequelize, and PostgreSQL, this project progressively integrates AWS, Terraform, and Packer as part of Assignments 1 through 6.
+
+## Assignment Coverage
+
+Assignment Focus Area Description
+1 User APIs Implemented user creation, retrieval, and update endpoints with input validation and bcrypt password hashing.
+2 Product APIs + Health Check Added product CRUD operations, health check endpoint, and robust error handling.
+3 Integration Testing + CI/CD Automated integration tests (Jest + SuperTest) with GitHub Actions CI workflow.
+4 Infrastructure as Code (IaC) Provisioned AWS VPC, subnets, EC2, security groups via Terraform.
+5 Custom AMI (Packer) Built custom Ubuntu 24.04 AMI pre-installed with Node + Postgres and autorun service.
+6 Cloud Automation Auto-configured DB via environment variables, added IAM roles + policies, created RDS instance and S3 bucket with encryption + lifecycle rules.
+
+## Tech Stack
+
+- Backend: Node.js 20 LTS, Express.js
+- Database: PostgreSQL 14 (local / RDS)
+- ORM: Sequelize CLI
+- Testing: Jest + SuperTest
+- Infrastructure: Terraform + Packer + AWS CLI
+- Cloud Services: EC2, RDS, S3, IAM Roles & Policies
+- CI/CD: GitHub Actions Workflows
+- Containerization: Docker Compose
 
 ## Prerequisites
 
-Before you begin, ensure you have the following installed locally:
-Node.js v20.x (tested on v20.19.5)
-npm v9+
-Docker & Docker Compose
-PostgreSQL (or run via Docker, depending on .env config)
-Environment Variables
-Create a .env file in the project root with the following variables:
+Ensure the following are installed:
 
-# Database (dev)
+- Node.js v20.x (tested on v20.19.5)
+- npm v9+
+- Docker & Docker Compose
+- PostgreSQL (local or via Docker)
+- AWS CLI & Terraform (v1.13.3+)
+- Packer (v1.11+)
 
+## Environment Variables
+
+Create .env and .env.test in the project root.
+[.env (Development)]
 DB_HOST=localhost
 DB_PORT=5433
 DB_NAME=cloudapp
 DB_USER=yourusername
 DB_PASS=yourpassword
-
-# Database (test)
-
-POSTGRES_TEST_USER= test_user_name
-POSTGRES_TEST_PASSWORD= test_password
+PORT=8080
+LOG_LEVEL=info
+[.env.test (Integration Tests)]
+POSTGRES_TEST_USER=test_user
+POSTGRES_TEST_PASSWORD=test_password
 POSTGRES_TEST_DB=app_test
 TEST_DB_HOST=localhost
 TEST_DB_PORT=5434
 
-## Setup & Build Instructions
+## Setup & Run Locally
 
-Clone the repository
-git clone <repo-url>
-cd <repo-folder>
-Install dependencies
-npm install
-Start the database with Docker Compose
-docker compose up -d db
-Run migrations
-npx sequelize-cli db:migrate
-Start the application
-npm start
-App runs at
-http://localhost:8080
+1. Clone repo
+   git clone <repo-url>
+   cd <repo-folder>
+2. Install dependencies
+   npm install
+3. Start DB
+   docker compose up -d db
+4. Run migrations
+   npx sequelize-cli db:migrate
+5. Start app
+   npm start
 
-## Running Tests
-
-Integration tests are written with Jest + SuperTest.
-They run against a PostgreSQL test DB (.env.test config).
+App runs at http://localhost:8080
+Testing & CI/CD
 Run tests locally:
-
 npm test
-Continuous Integration (Assignment 3)
-This repo includes a GitHub Actions workflow (.github/workflows/ci.yml) that automatically:
-Spins up a PostgreSQL test database (via GitHub Actions service containers).
-Installs dependencies.
-Runs migrations.
-Executes all Jest + SuperTest integration tests.
-Marks the PR done if tests pass, or fail if tests fail.
-Workflow is triggered on:
-on:
-pull_request:
-branches: [ "main" ]
-Secrets used for test DB (configured in Settings → Secrets and variables → Actions):
+
+## GitHub Actions CI workflow (.github/workflows/ci.yml):
+
+- Spins up Postgres container
+- Runs migrations & integration tests
+- Fails PR if tests fail
+- Triggered on pull requests to main
+
+Secrets required:
 POSTGRES_TEST_USER
 POSTGRES_TEST_PASSWORD
 POSTGRES_TEST_DB
 
+## Infrastructure as Code (Terraform)
+
+Resources Provisioned:
+
+- VPC, subnets, EC2, RDS, security groups
+- IAM roles and policies for S3 access
+- S3 bucket with encryption + lifecycle policy
+
+Use demo.tfvars to supply environment-specific values:
+region = 'us-west-1'
+ami_id = 'ami-067716f13ab56c9cf'
+instance_type = 't2.micro'
+db_username = 'app_user'
+db_password = 'app_password'
+db_name = 'app_db'
+Packer Custom AMI
+Workflow: .github/workflows/build-ami.yml
+Steps:
+
+1. Runs integration tests
+2. Builds artifact
+3. Copies artifact to Packer instance
+4. Installs Node + PostgreSQL
+5. Creates non-login user 'csye6225'
+6. Configures systemd autorun service
+7. Removes git for compliance
+
 ## API Endpoints
 
-👤 User APIs
-POST /v1/user → Create user
-GET /v1/user/self → Get current user (Basic Auth)
-PUT /v1/user/self → Update user (Basic Auth)
-PATCH /v1/user/self → Update user (Basic Auth)
+User APIs:
+POST /v1/user
+GET /v1/user/self
+PUT/PATCH /v1/user/self
 
-## Product APIs
+Product APIs:
+POST /v1/product
+GET /v1/product/:id
+PUT/PATCH /v1/product/:id
+DELETE /v1/product/:id
 
-POST /v1/product → Create product (Basic Auth)
-GET /v1/product/:product_id → Get product by ID (public)
-PUT /v1/product/:product_id → Update product (owner only)
-PATCH /v1/product/:product_id → Partial update (owner only)
-DELETE /v1/product/:product_id → Delete product (owner only)
+Health Check:
+GET /healthz → 200 OK if DB reachable, 503 if not.
+Error Handling
+400 Bad Request – Invalid fields or duplicate data
+401 Unauthorized – Missing/invalid Basic Auth
+403 Forbidden – Not resource owner
+404 Not Found – Resource missing
+415 Unsupported Media Type – Non-JSON request
+503 Service Unavailable – DB unreachable
+500 Internal Server Error – Unexpected issue
 
-## Health Check
+## Key Implementation Highlights
 
-GET /healthz → Returns 200 if DB is reachable, 503 if not.
-
-## Error Handling
-
-400 Bad Request → Invalid/missing fields, validation errors, duplicate email/SKU
-401 Unauthorized → Missing/invalid Basic Auth credentials
-403 Forbidden → Authenticated but not resource owner
-404 Not Found → Resource doesn’t exist
-415 Unsupported Media Type → Missing or invalid Content-Type: application/json
-503 Service Unavailable → Database unreachable
-500 Internal Server Error → Unexpected issues
-Global error handling implemented via middleware/errorHandler.js.
-
-## Notes
-
-Passwords are hashed with bcrypt.
-All API responses exclude password fields.
-Database IDs use UUIDs.
-Only owners can update/delete their products.
-All request/response payloads must be JSON.
+- Passwords hashed with bcrypt
+- UUIDs for IDs
+- Passwords excluded in responses
+- JSON-only payloads
+- App autoruns on EC2 via systemd
+- Managed via Terraform
+- Private S3 bucket with encryption
