@@ -53,9 +53,9 @@ fi
 ENV_FILE="$APP_DIR/.env"
 echo "Creating .env file at $ENV_FILE ..."
 cat <<EOF | sudo tee $ENV_FILE > /dev/null
-POSTGRES_USER=${DB_USER}
-POSTGRES_PASSWORD=${DB_PASSWORD}
-POSTGRES_DB=${DB_NAME}
+DB_USER=${DB_USER}
+DB_PASSWORD=${DB_PASSWORD}
+DB_NAME=${DB_NAME}
 DB_HOST=localhost
 DB_PORT=5433
 PORT=8080
