@@ -2,24 +2,33 @@ const express = require('express');
 const dotenv = require('dotenv');
 const pino = require('pino');
 
-// load env
 dotenv.config();
 
-// load Sequelize models (CommonJS bundle from sequelize-cli)
-const db = require('../models'); 
+const db = require('../models');
 const { HealthCheck } = db;
 
 const app = express();
 const logger = pino({ level: process.env.LOG_LEVEL || 'info', base: null });
 
-const setNoCache = (res) => { 
+// -----------------------------
+// 1️⃣ Disable cache headers
+// -----------------------------
+const setNoCache = (res) => {
   res.set('Cache-Control', 'no-cache, no-store, must-revalidate');
-  res.set('Pragma', 'no-cache'); 
-  res.set('X-Content-Type-Options', 'nosniff'); 
+  res.set('Pragma', 'no-cache');
+  res.set('X-Content-Type-Options', 'nosniff');
 };
 
-// CONTENT-TYPE CHECK (Assignment 2) 
+// -----------------------------
+// 2️⃣ Handle only JSON types globally
+// -----------------------------
 app.use((req, res, next) => {
+  // Skip JSON enforcement for file uploads
+  if (req.is('multipart/form-data')) {
+    return next();
+  }
+
+  // Enforce JSON only for certain methods
   if (['POST', 'PUT', 'PATCH'].includes(req.method)) {
     const contentType = req.headers['content-type'];
     if (!contentType || !contentType.includes('application/json')) {
@@ -29,43 +38,24 @@ app.use((req, res, next) => {
   next();
 });
 
-app.use(express.json()); // parse JSON body for POST/PUT
+// -----------------------------
+// 3️⃣ Parse JSON normally
+// -----------------------------
+app.use(express.json({ limit: '10mb' }));
 
-// MALFORMED JSON HANDLER
+// -----------------------------
+// 4️⃣ Handle malformed JSON
+// -----------------------------
 app.use((err, req, res, next) => {
   if (err instanceof SyntaxError && 'body' in err) {
-    return res.status(400).json({ message: "Malformed JSON" });
+    return res.status(400).json({ message: 'Malformed JSON' });
   }
   next(err);
 });
 
-// HEALTHZ ROUTE (Assignment 1) 
-app.use(['/healthz', '/healthz/'], (req, res, next) => {
-  if (req.method !== 'GET') {
-    setNoCache(res);
-    return res.status(405).end();
-  }
-  next();
-});
-
-app.use(['/healthz', '/healthz/'], (req, res, next) => {
-  const hasCL = Number(req.headers['content-length'] || 0) > 0;
-  const hasTE = (req.headers['transfer-encoding'] || '').length > 0;
-  if (hasCL || hasTE) {
-    setNoCache(res);
-    return res.status(400).end();
-  }
-  next();
-});
-
-app.use(['/healthz', '/healthz/'], (req, res, next) => {
-  if (Object.keys(req.query).length > 0) {
-    setNoCache(res);
-    return res.status(400).end();
-  }
-  next();
-});
-
+// -----------------------------
+// 5️⃣ Health check
+// -----------------------------
 app.get(['/healthz', '/healthz/'], async (req, res) => {
   try {
     await HealthCheck.create({});
@@ -78,19 +68,22 @@ app.get(['/healthz', '/healthz/'], async (req, res) => {
   }
 });
 
-// ROUTES (Assignment 2)
-const userRoutes = require('../routes/userRoutes'); 
-logger.info("userRoutes imported in app.js");
+// -----------------------------
+// 6️⃣ Register routes
+// -----------------------------
+const userRoutes = require('../routes/userRoutes');
 app.use('/v1', userRoutes);
 
 const productRoutes = require('../routes/productRoutes');
-logger.info("productRoutes imported in app.js");
 app.use('/v1', productRoutes);
 
-// 404 FALLBACK 
-app.use((req, res) => res.status(404).json({ message: "Not Found" }));
+const imageRoutes = require('../routes/imageRoutes');
+app.use('/v1', imageRoutes);
 
-// GLOBAL ERROR HANDLER 
+// -----------------------------
+// 7️⃣ Fallback + global handler
+// -----------------------------
+app.use((req, res) => res.status(404).json({ message: 'Not Found' }));
 const errorHandler = require('../middleware/errorHandler');
 app.use(errorHandler);
 
