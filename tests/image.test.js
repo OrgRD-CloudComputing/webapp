@@ -34,7 +34,7 @@ describe("Image API Integration Tests", () => {
   beforeAll(async () => {
     // create user
     const user = {
-      email: "image.owner@example.com",
+      username: "image.owner@example.com",
       password: "Password123",
       first_name: "Owner",
       last_name: "User",
@@ -43,7 +43,7 @@ describe("Image API Integration Tests", () => {
 
     token =
       "Basic " +
-      Buffer.from(`${user.email}:${user.password}`).toString("base64");
+      Buffer.from(`${user.username}:${user.password}`).toString("base64");
 
     // create product
     const prodRes = await request(app)
@@ -142,7 +142,7 @@ describe("Image API Integration Tests", () => {
 
     it("should return 403 when another user tries to access image", async () => {
       const newUser = {
-        email: "other@example.com",
+        username: "other@example.com",
         password: "Password456",
         first_name: "Other",
         last_name: "User",
@@ -150,7 +150,7 @@ describe("Image API Integration Tests", () => {
       await request(app).post("/v1/user").send(newUser);
       const otherToken =
         "Basic " +
-        Buffer.from(`${newUser.email}:${newUser.password}`).toString("base64");
+        Buffer.from(`${newUser.username}:${newUser.password}`).toString("base64");
 
       const res = await request(app)
         .get(`/v1/product/${productId}/image`)
