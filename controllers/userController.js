@@ -7,7 +7,8 @@ const { User } = require("../models");
  */
 const createUser = async (req, res, next) => {
   try {
-    const { email, password, first_name, last_name } = req.body;
+    const { username, password, first_name, last_name } = req.body;
+    const email = username;
 
     if (!email || !password || !first_name || !last_name) {
       return res.status(400).json({ message: "Missing required fields" });
