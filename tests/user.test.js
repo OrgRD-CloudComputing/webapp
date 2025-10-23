@@ -10,7 +10,7 @@ describe("User API Integration Tests", () => {
     await sequelize.sync({ force: true });
 
     const user = {
-      email: "john.doe@example.com",
+      username: "john.doe@example.com",
       password: "Password123",
       first_name: "John",
       last_name: "Doe"
@@ -20,7 +20,7 @@ describe("User API Integration Tests", () => {
     userId = createRes.body.id;
 
     token =
-      "Basic " + Buffer.from(`${user.email}:${user.password}`).toString("base64");
+      "Basic " + Buffer.from(`${user.username}:${user.password}`).toString("base64");
   });
 
   afterAll(async () => {
@@ -46,7 +46,7 @@ describe("User API Integration Tests", () => {
 
   it("should return 403 if trying to access another user’s account", async () => {
     const otherUser = {
-      email: "jane.doe@example.com",
+      username: "jane.doe@example.com",
       password: "Password456",
       first_name: "Jane",
       last_name: "Doe"
@@ -73,7 +73,7 @@ describe("User API Integration Tests", () => {
   describe("POST /v1/user", () => {
     it("should create a new user with valid data", async () => {
       const user = {
-        email: "new.user@example.com",
+        username: "new.user@example.com",
         password: "Password123",
         first_name: "New",
         last_name: "User"
@@ -93,14 +93,14 @@ describe("User API Integration Tests", () => {
 
     it("should return 400 if required fields are missing", async () => {
       const res = await request(app).post("/v1/user").send({
-        email: "incomplete@example.com"
+        username: "incomplete@example.com"
       });
       expect(res.statusCode).toBe(400);
     });
 
-    it("should return 400 if email already exists", async () => {
+    it("should return 400 if username already exists", async () => {
       const user = {
-        email: "duplicate.user@example.com",
+        username: "duplicate.user@example.com",
         password: "Password123",
         first_name: "Dup",
         last_name: "User"
@@ -117,10 +117,10 @@ describe("User API Integration Tests", () => {
       ["bob.jones@example.net", "Passw0rd!", "Bob", "Jones"],
       ["charlie99@example.com", "SuperSecret1", "Charlie", "Doe"]
     ])(
-      "should create user successfully with email=%s",
-      async (email, password, first_name, last_name) => {
+      "should create user successfully with username=%s",
+      async (username, password, first_name, last_name) => {
         const res = await request(app).post("/v1/user").send({
-          email,
+          username,
           password,
           first_name,
           last_name
@@ -128,7 +128,7 @@ describe("User API Integration Tests", () => {
 
         expect(res.statusCode).toBe(201);
         expect(res.body).toHaveProperty("id");
-        expect(res.body).toHaveProperty("username", email);
+        expect(res.body).toHaveProperty("username", username);
         expect(res.body).toHaveProperty("first_name", first_name);
         expect(res.body).toHaveProperty("last_name", last_name);
         expect(res.body).not.toHaveProperty("password");
@@ -184,11 +184,11 @@ describe("User API Integration Tests", () => {
       expect(getRes.body.last_name).toBe("OnlyLast");
     });
 
-    it("should return 400 if trying to update email", async () => {
+    it("should return 400 if trying to update username", async () => {
       const res = await request(app)
         .put(`/v1/user/${userId}`)
         .set("Authorization", token)
-        .send({ email: "newemail@example.com" });
+        .send({ username: "newemail@example.com" });
 
       expect(res.statusCode).toBe(400);
     });
@@ -203,7 +203,7 @@ describe("User API Integration Tests", () => {
 
     it("should return 403 if another user tries to update", async () => {
       const otherUser = {
-        email: "other.user@example.com",
+        username: "other.user@example.com",
         password: "Password999",
         first_name: "Other",
         last_name: "User"
@@ -212,7 +212,7 @@ describe("User API Integration Tests", () => {
 
       const otherToken =
         "Basic " +
-        Buffer.from(`${otherUser.email}:${otherUser.password}`).toString("base64");
+        Buffer.from(`${otherUser.username}:${otherUser.password}`).toString("base64");
 
       const res = await request(app)
         .put(`/v1/user/${userId}`)
@@ -246,11 +246,11 @@ describe("User API Integration Tests", () => {
     });
   });
 
-  // -------- Negative Test Cases --------
+  // -------- Negative Input Tests --------
   describe("Negative Input Tests", () => {
-    it("should return 400 if email format is invalid", async () => {
+    it("should return 400 if username format is invalid", async () => {
       const res = await request(app).post("/v1/user").send({
-        email: "not-an-email",
+        username: "not-an-email",
         password: "Password123",
         first_name: "Bad",
         last_name: "Email"
@@ -262,7 +262,7 @@ describe("User API Integration Tests", () => {
       const res = await request(app)
         .put(`/v1/user/${userId}`)
         .set("Authorization", token)
-        .send({ first_name: 12345 }); // invalid, should be string
+        .send({ first_name: 12345 });
       expect(res.statusCode).toBe(400);
     });
   });

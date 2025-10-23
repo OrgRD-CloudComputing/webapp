@@ -17,7 +17,7 @@ describe("Product API Integration Tests", () => {
 
   beforeAll(async () => {
     const user = {
-      email: "product.owner@example.com",
+      username: "product.owner@example.com",
       password: "Password123",
       first_name: "Owner",
       last_name: "User",
@@ -27,7 +27,7 @@ describe("Product API Integration Tests", () => {
     userId = res.body.id;
 
     token =
-      "Basic " + Buffer.from(`${user.email}:${user.password}`).toString("base64");
+      "Basic " + Buffer.from(`${user.username}:${user.password}`).toString("base64");
   });
 
   // -------- POST /v1/product --------
@@ -140,7 +140,7 @@ describe("Product API Integration Tests", () => {
 
     it("should return 403 if another user tries to update", async () => {
       const otherUser = {
-        email: "other.user@example.com",
+        username: "other.user@example.com",
         password: "Password456",
         first_name: "Other",
         last_name: "User",
@@ -148,7 +148,7 @@ describe("Product API Integration Tests", () => {
       await request(app).post("/v1/user").send(otherUser);
       const otherToken =
         "Basic " +
-        Buffer.from(`${otherUser.email}:${otherUser.password}`).toString("base64");
+        Buffer.from(`${otherUser.username}:${otherUser.password}`).toString("base64");
 
       const res = await request(app)
         .put(`/v1/product/${productId}`)
