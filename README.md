@@ -123,6 +123,12 @@ GET /v1/product/:id
 PUT/PATCH /v1/product/:id
 DELETE /v1/product/:id
 
+Image APIs:
+POST /v1/product/image
+GET /v1/product/:id/image/
+PUT/PATCH /v1/product/:id/image/
+DELETE /v1/product/:id/image/
+
 Health Check:
 GET /healthz → 200 OK if DB reachable, 503 if not.
 Error Handling
