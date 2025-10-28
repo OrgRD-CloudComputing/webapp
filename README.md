@@ -139,13 +139,3 @@ Error Handling
 415 Unsupported Media Type – Non-JSON request
 503 Service Unavailable – DB unreachable
 500 Internal Server Error – Unexpected issue
-
-## Key Implementation Highlights
-
-- Passwords hashed with bcrypt
-- UUIDs for IDs
-- Passwords excluded in responses
-- JSON-only payloads
-- App autoruns on EC2 via systemd
-- Managed via Terraform
-- Private S3 bucket with encryption
