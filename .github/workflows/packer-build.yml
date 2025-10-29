@@ -92,6 +92,8 @@ jobs:
           mkdir -p app-artifact
           rsync -av --exclude='node_modules' --exclude='.git' ./ app-artifact/
           cp packer/csye6225.service app-artifact/ || true
+          cp packer/install_cloudwatch_agent.sh app-artifact/ || true
+          cp packer/cloudwatch-config.json app-artifact/ || true
           ls -la app-artifact
 
       - name: Debug artifact folder
@@ -142,3 +144,14 @@ jobs:
             -var "db_name=${{ secrets.APP_DB_NAME }}" \
             -var "ami_users=${{ secrets.PACKER_AMI_USERS }}" \
             packer/template.pkr.hcl
+
+      - name: Extract AMI ID from Packer output
+        if: success()
+        run: |
+          AMI_ID=$(packer build -machine-readable \
+            -var "db_user=${{ secrets.APP_DB_USER }}" \
+            -var "db_password=${{ secrets.APP_DB_PASSWORD }}" \
+            -var "db_name=${{ secrets.APP_DB_NAME }}" \
+            -var "ami_users=${{ secrets.PACKER_AMI_USERS }}" \
+            packer/template.pkr.hcl | awk -F, '$0 ~/artifact,0,id/ {print $6}' | cut -d':' -f2)
+          echo "✅ Built AMI ID: $AMI_ID"
