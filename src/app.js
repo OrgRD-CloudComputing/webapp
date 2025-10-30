@@ -12,8 +12,20 @@ const logger = pino({ level: process.env.LOG_LEVEL || 'info', base: null });
 const StatsD = require("node-statsd");
 
 // Initialize StatsD client — CloudWatch agent listens on port 8125
-const metricsClient = new StatsD({ host: "localhost", port: 8125 });
+let metricsClient = null;
 
+if (process.env.NODE_ENV !== 'test') {
+  const StatsD = require('node-statsd');
+  metricsClient = new StatsD({ host: 'localhost', port: 8125 });
+  logger.info('Metrics client initialized');
+} else {
+  // Provide a no-op mock with the same API
+  metricsClient = {
+    increment: () => {},
+    timing: () => {}
+  };
+  logger.info('Metrics client mocked for tests');
+}
 
 // -----------------------------
 // 1️⃣ Disable cache headers
