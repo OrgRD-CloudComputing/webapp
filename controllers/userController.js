@@ -1,5 +1,7 @@
 const bcrypt = require("bcrypt");
 const { User } = require("../models");
+const pino = require('pino');
+const logger = pino({ level: process.env.LOG_LEVEL || 'info', base: null });
 
 /**
  * Create User
@@ -7,6 +9,7 @@ const { User } = require("../models");
  */
 const createUser = async (req, res, next) => {
   try {
+    logger.info("Creating user with request body ");
     const { username, password, first_name, last_name } = req.body;
     const email = username;
 
@@ -27,7 +30,7 @@ const createUser = async (req, res, next) => {
       first_name,
       last_name,
     });
-
+    logger.info("Created user");
     return res.status(201).json({
       id: newUser.id,
       username: newUser.email,

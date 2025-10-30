@@ -9,6 +9,23 @@ const { HealthCheck } = db;
 
 const app = express();
 const logger = pino({ level: process.env.LOG_LEVEL || 'info', base: null });
+const StatsD = require("node-statsd");
+
+// Initialize StatsD client — CloudWatch agent listens on port 8125
+let metricsClient = null;
+
+if (process.env.NODE_ENV !== 'test') {
+  const StatsD = require('node-statsd');
+  metricsClient = new StatsD({ host: 'localhost', port: 8125 });
+  logger.info('Metrics client initialized');
+} else {
+  // Provide a no-op mock with the same API
+  metricsClient = {
+    increment: () => {},
+    timing: () => {}
+  };
+  logger.info('Metrics client mocked for tests');
+}
 
 // -----------------------------
 // 1️⃣ Disable cache headers
@@ -53,6 +70,33 @@ app.use((err, req, res, next) => {
   next(err);
 });
 
+// Middleware to record metrics for every API request
+app.use((req, res, next) => {
+  const start = Date.now();
+  res.on("finish", () => {
+    const duration = Date.now() - start;
+
+    // Normalize path name (avoid slashes in metric names)
+    const path = req.path.replace(/\//g, "_") || "root";
+
+    // Count number of API calls per endpoint
+    metricsClient.increment(`api.${req.method}.${path}.count`);
+
+    // Record latency for each API
+    metricsClient.timing(`api.${req.method}.${path}.latency`, duration);
+
+    // Optional: log it locally too
+    logger.info({
+      msg: "API request metric logged",
+      method: req.method,
+      path: req.path,
+      duration_ms: duration,
+    });
+  });
+  next();
+});
+
+
 // -----------------------------
 // 5️⃣ Health check
 // -----------------------------
@@ -60,6 +104,7 @@ app.get(['/healthz', '/healthz/'], async (req, res) => {
   try {
     await HealthCheck.create({});
     setNoCache(res);
+    logger.info("rutuja healthz test");
     return res.status(200).end();
   } catch (err) {
     logger.warn({ msg: 'DB insert failed', err: err.message });
