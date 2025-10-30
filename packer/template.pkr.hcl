@@ -8,7 +8,7 @@ packer {
 }
 
 # =======================
-# Variable Definitions
+# Variable Definitions (with safe defaults)
 # =======================
 variable "db_user" {
   type    = string
@@ -60,13 +60,13 @@ source "amazon-ebs" "ubuntu" {
 build {
   sources = ["source.amazon-ebs.ubuntu"]
 
-  # 1️⃣ Copy application artifact built by CI
+  # 1️⃣ Copy the application artifact built by GitHub Actions
   provisioner "file" {
     source      = "app-artifact"
     destination = "/tmp/app"
   }
 
-  # 2️⃣ Install Node.js and dependencies
+  # 2️⃣ Install all application dependencies (Node, npm, etc.)
   provisioner "shell" {
     script = "packer/install_dependencies.sh"
     environment_vars = [
@@ -76,19 +76,18 @@ build {
     ]
   }
 
-  # 3️⃣ Install CloudWatch Agent
+  # 3️⃣ Install CloudWatch Agent inside the AMI
   provisioner "shell" {
     script = "packer/install_cloudwatch_agent.sh"
   }
 
-  # 🔧 CHANGE HERE (was installing JSON to /bin/config.json — now fixed):
-  # Copy config JSON to /tmp so we can move it to correct directory later.
+  # 4️⃣ Copy the CloudWatch config file into the AMI
   provisioner "file" {
     source      = "packer/cloudwatch-config.json"
     destination = "/opt/aws/amazon-cloudwatch-agent/bin/config.json"
   }
 
-  # 5️⃣ Copy app files into /opt/csye6225/
+  # 5️⃣ Copy app-related files into correct location
   provisioner "shell" {
     script = "packer/copy_artifacts.sh"
     environment_vars = [
@@ -98,9 +97,8 @@ build {
     ]
   }
 
-  # 6️⃣ Setup and enable Node.js app service
+  # 6️⃣ Setup and enable app service (csye6225.service)
   provisioner "shell" {
     script = "packer/setup_service.sh"
   }
-
 }
