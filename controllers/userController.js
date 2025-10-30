@@ -9,7 +9,7 @@ const logger = pino({ level: process.env.LOG_LEVEL || 'info', base: null });
  */
 const createUser = async (req, res, next) => {
   try {
-    logger.info("Creatin user with request body ", req.user.id);
+    logger.info("Creating user with request body ");
     const { username, password, first_name, last_name } = req.body;
     const email = username;
 
