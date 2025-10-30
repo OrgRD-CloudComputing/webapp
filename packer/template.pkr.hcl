@@ -84,7 +84,7 @@ build {
   # 4️⃣ Copy the CloudWatch config file into the AMI
   provisioner "file" {
     source      = "packer/cloudwatch-config.json"
-    destination = "/opt/aws/amazon-cloudwatch-agent/bin/config.json"
+    destination = "/opt/aws/amazon-cloudwatch-agent/etc/amazon-cloudwatch-agent.json"
   }
 
   # 5️⃣ Copy app-related files into correct location
