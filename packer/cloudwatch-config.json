@@ -23,13 +23,13 @@
             "file_path": "/opt/csye6225/app.log",
             "log_group_name": "csye6225-webapp",
    
-            "log_stream_name": "{hostname}"
+            "log_stream_name": "{instance_id}"
           },
           {
       
             "file_path": "/var/log/cloud-init.log",
             "log_group_name": "csye6225-cloud-init",
-            "log_stream_name": "{hostname}"
+            "log_stream_name": "{instance_id}"
           }
         ]
       }
