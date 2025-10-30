@@ -4,34 +4,60 @@
     "run_as_user": "root",
     "region": "us-east-1"
   },
-
-  "metrics": {
-    "namespace": "CSYE6225/ApplicationMetrics",
-    "metrics_collected": {
-      "statsd": {
-        "service_address": ":8125"
-      }
-    }
-  },
-
   "logs": {
     "logs_collected": {
       "files": {
         "collect_list": [
           {
-
-            "file_path": "/opt/csye6225/app.log",
+            "file_path": "/var/log/syslog",
             "log_group_name": "csye6225-webapp",
-   
-            "log_stream_name": "{instance_id}"
-          },
-          {
-      
-            "file_path": "/var/log/cloud-init.log",
-            "log_group_name": "csye6225-cloud-init",
-            "log_stream_name": "{instance_id}"
+            "log_stream_name": "{instance_id}",
+            "retention_in_days": 7,
+            "timezone": "UTC"
           }
         ]
+      }
+    }
+  },
+  "metrics": {
+    "namespace": "CSYE6225/ApplicationMetrics",
+    "metrics_collected": {
+      "statsd": {
+        "service_address": ":8125",
+        "metrics_collection_interval": 60,
+        "metrics_aggregation_interval": 60
+      },
+      "cpu": {
+        "measurement": [
+          {
+            "name": "cpu_usage_idle",
+            "rename": "CPU_IDLE",
+            "unit": "Percent"
+          }
+        ],
+        "metrics_collection_interval": 60,
+        "totalcpu": false
+      },
+      "disk": {
+        "measurement": [
+          {
+            "name": "used_percent",
+            "rename": "DISK_USED",
+            "unit": "Percent"
+          }
+        ],
+        "metrics_collection_interval": 60,
+        "resources": ["*"]
+      },
+      "mem": {
+        "measurement": [
+          {
+            "name": "mem_used_percent",
+            "rename": "MEM_USED",
+            "unit": "Percent"
+          }
+        ],
+        "metrics_collection_interval": 60
       }
     }
   }
