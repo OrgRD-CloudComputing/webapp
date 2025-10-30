@@ -9,6 +9,8 @@ ExecStart=/usr/bin/node /opt/csye6225/app/src/server.js
 Restart=always
 User=csye6225
 Group=csye6225
+StandardOutput=append:/opt/csye6225/app.log
+StandardError=append:/opt/csye6225/app.log
 
 [Install]
 WantedBy=multi-user.target

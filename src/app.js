@@ -15,7 +15,6 @@ const StatsD = require("node-statsd");
 let metricsClient = null;
 
 if (process.env.NODE_ENV !== 'test') {
-  const StatsD = require('node-statsd');
   metricsClient = new StatsD({ host: 'localhost', port: 8125 });
   logger.info('Metrics client initialized');
 } else {
