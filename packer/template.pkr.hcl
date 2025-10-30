@@ -85,19 +85,7 @@ build {
   # Copy config JSON to /tmp so we can move it to correct directory later.
   provisioner "file" {
     source      = "packer/cloudwatch-config.json"
-    destination = "/tmp/amazon-cloudwatch-agent.json"
-  }
-
-  # 🔧 CHANGE HERE: Move config → correct directory, then load & start agent
-  provisioner "shell" {
-    inline = [
-      "sudo mkdir -p /opt/aws/amazon-cloudwatch-agent/etc/",
-      "sudo mv /tmp/amazon-cloudwatch-agent.json /opt/aws/amazon-cloudwatch-agent/etc/amazon-cloudwatch-agent.json",
-      # Fetch and start agent with config explicitly
-      "sudo /opt/aws/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent-ctl -a fetch-config -m ec2 -c file:/opt/aws/amazon-cloudwatch-agent/etc/amazon-cloudwatch-agent.json -s",
-      "sudo systemctl enable amazon-cloudwatch-agent",
-      "sudo systemctl status amazon-cloudwatch-agent --no-pager"
-    ]
+    destination = "/opt/aws/amazon-cloudwatch-agent/bin/config.json"
   }
 
   # 5️⃣ Copy app files into /opt/csye6225/
@@ -115,10 +103,4 @@ build {
     script = "packer/setup_service.sh"
   }
 
-  # 🔧 CHANGE HERE (NEW): Verify CloudWatch agent running before AMI complete
-  provisioner "shell" {
-    inline = [
-      "if systemctl is-active --quiet amazon-cloudwatch-agent; then echo '✅ CloudWatch agent running'; else echo '❌ CloudWatch agent failed'; exit 1; fi"
-    ]
-  }
 }
