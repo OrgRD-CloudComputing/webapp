@@ -1,3 +1,4 @@
+
 {
   "agent": {
     "metrics_collection_interval": 60,
@@ -8,28 +9,31 @@
     "namespace": "CSYE6225/ApplicationMetrics",
     "metrics_collected": {
       "cpu": {
-        "measurement": ["cpu_usage_active"],
+        "measurement": [
+          "cpu_usage_active"
+        ],
         "metrics_collection_interval": 60
       },
       "mem": {
-        "measurement": ["mem_used_percent"],
+        "measurement": [
+          "mem_used_percent"
+        ],
         "metrics_collection_interval": 60
       },
       "disk": {
-        "measurement": ["used_percent"],
-        "resources": ["*"],
+        "measurement": [
+          "used_percent"
+        ],
+        "resources": [
+          "*"
+        ],
         "metrics_collection_interval": 60
       },
       "statsd": {
         "service_address": "127.0.0.1:8125",
         "metrics_collection_interval": 60,
         "metrics_aggregation_interval": 60,
-        "metric_separator": "_",
-        "parse_data_dog_tags": true,
-        "delete_gauges": true,
-        "delete_counters": true,
-        "delete_sets": true,
-        "delete_timings": true
+        "metric_separator": "_"
       }
     }
   },
