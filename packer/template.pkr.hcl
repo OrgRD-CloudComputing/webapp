@@ -81,11 +81,19 @@ build {
     script = "packer/install_cloudwatch_agent.sh"
   }
 
-  # 4️⃣ Copy the CloudWatch config file into the AMI
-  provisioner "file" {
-    source      = "packer/cloudwatch-config.json"
-    destination = "/opt/aws/amazon-cloudwatch-agent/etc/amazon-cloudwatch-agent.json"
-  }
+  # 4️⃣ Copy the CloudWatch config file and start the agent
+provisioner "file" {
+  source      = "packer/cloudwatch-config.json"
+  destination = "/opt/aws/amazon-cloudwatch-agent/etc/amazon-cloudwatch-agent.json"
+}
+
+provisioner "shell" {
+  inline = [
+    "sudo systemctl enable amazon-cloudwatch-agent",
+    "sudo systemctl restart amazon-cloudwatch-agent",
+    "sudo systemctl status amazon-cloudwatch-agent --no-pager"
+  ]
+}
 
   # 5️⃣ Copy app-related files into correct location
   provisioner "shell" {
