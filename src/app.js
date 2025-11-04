@@ -18,7 +18,6 @@ if (process.env.NODE_ENV !== 'test') {
   metricsClient = new StatsD({ host: 'localhost', port: 8125 });
   logger.info('Metrics client initialized');
 } else {
-  // Provide a no-op mock with the same API
   metricsClient = {
     increment: () => {},
     timing: () => {}
@@ -39,12 +38,10 @@ const setNoCache = (res) => {
 // 2️⃣ Handle only JSON types globally
 // -----------------------------
 app.use((req, res, next) => {
-  // Skip JSON enforcement for file uploads
   if (req.is('multipart/form-data')) {
     return next();
   }
 
-  // Enforce JSON only for certain methods
   if (['POST', 'PUT', 'PATCH'].includes(req.method)) {
     const contentType = req.headers['content-type'];
     if (!contentType || !contentType.includes('application/json')) {
@@ -69,32 +66,45 @@ app.use((err, req, res, next) => {
   next(err);
 });
 
-// Middleware to record metrics for every API request
+// 🔹 UPDATED: Metrics middleware (now filters by path)
 app.use((req, res, next) => {
+  // Track only /v1/user, /v1/product, /v1/image, or /healthz
+  const trackablePaths = [
+    /^\/v1\/user/,
+    /^\/v1\/product/,
+    /^\/v1\/image/,
+    /^\/healthz\/?$/
+  ];
+
+  const shouldTrack = trackablePaths.some((regex) => regex.test(req.path));
+  if (!shouldTrack) {
+    return next();
+  }
+
   const start = Date.now();
   res.on("finish", () => {
     const duration = Date.now() - start;
 
-    // Normalize path name (avoid slashes in metric names)
-    const path = req.path.replace(/\//g, "_") || "root";
+    // Normalize path (avoid invalid CloudWatch characters)
+    const path = req.path.replace(/\//g, "_").replace(/\./g, "_") || "root";
+    const baseMetric = `api_${req.method}__${path}`;
 
-    // Count number of API calls per endpoint
-    metricsClient.increment(`api.${req.method}.${path}.count`);
+    // Record metrics
+    metricsClient.increment(`${baseMetric}_count`);
+    metricsClient.timing(`${baseMetric}_latency`, duration);
 
-    // Record latency for each API
-    metricsClient.timing(`api.${req.method}.${path}.latency`, duration);
-
-    // Optional: log it locally too
+    // Optional: local log for debugging
     logger.info({
-      msg: "API request metric logged",
+      msg: "Tracked API metric logged",
       method: req.method,
       path: req.path,
+      status: res.statusCode,
       duration_ms: duration,
     });
   });
+
   next();
 });
-
 
 // -----------------------------
 // 5️⃣ Health check
@@ -103,7 +113,6 @@ app.get(['/healthz', '/healthz/'], async (req, res) => {
   try {
     await HealthCheck.create({});
     setNoCache(res);
-    logger.info("rutuja healthz test");
     return res.status(200).end();
   } catch (err) {
     logger.warn({ msg: 'DB insert failed', err: err.message });
