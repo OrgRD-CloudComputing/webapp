@@ -34,6 +34,28 @@ exports.uploadImage = async (req, res, next) => {
       return res.status(400).json({ message: "No file uploaded" });
     }
 
+    // 🔹 NEW: Validate file type (only JPG/PNG supported)
+    const path = require("path");
+    const allowedMimeTypes = ["image/jpeg", "image/png"];
+    const allowedExtensions = [".jpg", ".jpeg", ".png"];
+    const fileExt = path.extname(req.file.originalname).toLowerCase();
+
+    if (
+      !allowedMimeTypes.includes(req.file.mimetype) ||
+      !allowedExtensions.includes(fileExt)
+    ) {
+      logger.warn({
+        file: req.file.originalname,
+        mime: req.file.mimetype,
+        userId: user.id,
+      }, "⚠️ Unsupported file type upload attempt");
+
+      return res
+        .status(400)
+        .json({ message: "Unsupported file type. Only JPG and PNG are allowed." });
+    }
+
+    // Proceed with upload
     const fileName = `${Date.now()}-${req.file.originalname}`;
     const s3Key = `${user.id}/${fileName}`;
 
@@ -49,11 +71,9 @@ exports.uploadImage = async (req, res, next) => {
       ContentType: req.file.mimetype,
     };
 
-    // Upload to S3
     const s3Result = await s3.upload(params).promise();
     logger.info({ location: s3Result.Location }, "✅ File uploaded to S3 successfully");
 
-    // Save metadata to DB
     const newImage = await Image.create({
       id: uuidv4(),
       product_id,
