@@ -82,18 +82,24 @@ build {
   }
 
   # 4️⃣ Copy the CloudWatch config file and start the agent
-provisioner "file" {
+  provisioner "file" {
   source      = "packer/cloudwatch-config.json"
   destination = "/opt/aws/amazon-cloudwatch-agent/etc/amazon-cloudwatch-agent.json"
-}
+  }
 
-provisioner "shell" {
-  inline = [
+  provisioner "shell" {
+    inline = [
+    # Fetch and apply CloudWatch agent config from the copied JSON file
+    "sudo /opt/aws/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent-ctl -a fetch-config -m ec2 -c file:/opt/aws/amazon-cloudwatch-agent/etc/amazon-cloudwatch-agent.json -s",
+
+    # Enable the agent to start on boot
     "sudo systemctl enable amazon-cloudwatch-agent",
-    "sudo systemctl restart amazon-cloudwatch-agent",
-    "sudo systemctl status amazon-cloudwatch-agent --no-pager"
-  ]
-}
+
+    # Optional: check agent status for debugging
+    "sudo /opt/aws/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent-ctl -a status"
+    ]
+  }
+
 
   # 5️⃣ Copy app-related files into correct location
   provisioner "shell" {
