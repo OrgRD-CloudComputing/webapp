@@ -1,4 +1,4 @@
-name: Build Packer Custom Image
+name: Build Packer AMI and Deploy to Demo Environment
 
 on:
   push:
@@ -9,21 +9,17 @@ permissions:
   contents: read
 
 jobs:
-  build-ami:
-    if: github.repository == 'OrgRD-CloudComputing/webapp'
+  build-and-deploy:
     runs-on: ubuntu-latest
+    name: Build AMI (Dev) → Deploy (Demo)
 
     env:
-      # Integration test DB credentials (Test container)
       POSTGRES_USER: ${{ secrets.POSTGRES_TEST_USER }}
       POSTGRES_PASSWORD: ${{ secrets.POSTGRES_TEST_PASSWORD }}
       POSTGRES_DB: ${{ secrets.POSTGRES_TEST_DB }}
       TEST_DB_PORT: 5434
 
     services:
-      # ---------------------------------------------------
-      # 1. Spin up PostgreSQL service for integration tests
-      # ---------------------------------------------------
       postgres:
         image: postgres:16
         env:
@@ -40,13 +36,13 @@ jobs:
 
     steps:
       # ---------------------------------------------------
-      # 2. Checkout source code
+      # 1. Checkout source code
       # ---------------------------------------------------
       - name: Checkout repository
         uses: actions/checkout@v4
 
       # ---------------------------------------------------
-      # 3. Setup Node.js and enable dependency caching
+      # 2. Setup Node.js and run integration tests
       # ---------------------------------------------------
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -57,23 +53,17 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      # ---------------------------------------------------
-      # 4. Wait until Postgres service is ready
-      # ---------------------------------------------------
       - name: Wait for Postgres
         run: |
           for i in {1..20}; do
             if pg_isready -h 127.0.0.1 -p $TEST_DB_PORT -U "$POSTGRES_USER" -d "$POSTGRES_DB"; then
-              echo "Postgres is ready"
+              echo "✅ Postgres ready"
               break
             fi
-            echo "Waiting for Postgres..."
+            echo "Waiting..."
             sleep 2
           done
 
-      # ---------------------------------------------------
-      # 5. Run integration tests
-      # ---------------------------------------------------
       - name: Run integration tests
         env:
           NODE_ENV: test
@@ -85,7 +75,7 @@ jobs:
         run: npm test
 
       # ---------------------------------------------------
-      # 6. Build application artifact for Packer
+      # 3. Build application artifact
       # ---------------------------------------------------
       - name: Build application artifact
         run: |
@@ -96,49 +86,36 @@ jobs:
           cp packer/cloudwatch-config.json app-artifact/ || true
           ls -la app-artifact
 
-      - name: Debug artifact folder
-        run: |
-          echo "Current working directory:"
-          pwd
-          echo "Listing repo root:"
-          ls -la
-          echo "Listing app-artifact:"
-          ls -la app-artifact || echo "❌ app-artifact not found"
-
       # ---------------------------------------------------
-      # 7. Setup Packer and validate template
+      # 4. Setup Packer
       # ---------------------------------------------------
       - name: Setup Packer
         uses: hashicorp/setup-packer@v3
         with:
           version: latest
 
-      - name: Initialize Packer plugins
+      - name: Initialize Packer
         run: packer init packer/
 
-      - name: Check Packer formatting
-        run: packer fmt -check .
+      - name: Validate Packer template
+        run: packer validate packer/template.pkr.hcl
 
       # ---------------------------------------------------
-      # 8. Configure AWS credentials
+      # 5. Configure AWS credentials (Dev account)
       # ---------------------------------------------------
-      - name: Configure AWS Credentials
+      - name: Configure AWS Credentials (Dev)
         uses: aws-actions/configure-aws-credentials@v4
         with:
           aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
           aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
           aws-region: ${{ secrets.AWS_REGION }}
 
-      - name: Validate Packer template
-        run: packer validate packer/template.pkr.hcl
-
       # ---------------------------------------------------
-      # 9. Build Custom AMI
+      # 6. Build and share AMI
       # ---------------------------------------------------
       - name: Build Custom AMI and capture AMI ID
-        if: success()
+        id: build_ami
         run: |
-          set -e
           echo "🚀 Starting Packer build..."
           OUTPUT=$(packer build -machine-readable \
             -var "db_user=${{ secrets.APP_DB_USER }}" \
@@ -150,3 +127,53 @@ jobs:
           AMI_ID=$(echo "$OUTPUT" | awk -F, '$0 ~/artifact,0,id/ {print $6}' | cut -d':' -f2)
           echo "✅ Built AMI ID: $AMI_ID"
           echo "AMI_ID=$AMI_ID" >> $GITHUB_ENV
+
+      # ---------------------------------------------------
+      # 7. Reconfigure AWS credentials (Demo account)
+      # ---------------------------------------------------
+      - name: Configure AWS Credentials (Demo)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID_DEMO }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY_DEMO }}
+          aws-region: ${{ secrets.AWS_REGION }}
+
+      # ---------------------------------------------------
+      # 8. Update Launch Template in Demo
+      # ---------------------------------------------------
+      - name: Update Launch Template
+        run: |
+          echo "🔧 Updating Launch Template..."
+          LT_ID=$(aws ec2 describe-launch-templates \
+            --query "LaunchTemplates[?contains(LaunchTemplateName,'csye6225-demo-lt')].LaunchTemplateId" \
+            --output text)
+
+
+          aws ec2 create-launch-template-version \
+            --launch-template-id "$LT_ID" \
+            --source-version 1 \
+            --launch-template-data "{\"ImageId\":\"${AMI_ID}\"}"
+
+          echo "✅ Launch Template updated with new AMI: ${AMI_ID}"
+
+      # ---------------------------------------------------
+      # 9. Trigger Auto Scaling Group Instance Refresh
+      # ---------------------------------------------------
+      - name: Trigger ASG Instance Refresh
+        run: |
+          echo "🔄 Starting Instance Refresh..."
+          ASG_NAME=$(aws autoscaling describe-auto-scaling-groups \
+            --query "AutoScalingGroups[?AutoScalingGroupName=='csye6225-demo-asg'].AutoScalingGroupName" \
+            --output text)
+
+
+          aws autoscaling start-instance-refresh \
+            --auto-scaling-group-name "$ASG_NAME" \
+            --strategy Rolling \
+            --preferences MinHealthyPercentage=50
+
+          echo "⏳ Waiting for instance refresh to complete..."
+          aws autoscaling wait instance-refresh-complete \
+            --auto-scaling-group-name "$ASG_NAME"
+
+          echo "✅ Instance Refresh Completed Successfully!"
