@@ -34,6 +34,15 @@ module.exports = (sequelize) => {
       type: DataTypes.DATE,
       defaultValue: DataTypes.NOW,
     },
+    email_verified: { 
+      type: DataTypes.BOOLEAN, defaultValue: false
+     },
+    verification_token: { 
+      type: DataTypes.STRING 
+    },
+    token_expiry: { 
+      type: DataTypes.DATE 
+    },
   }, {
     timestamps: false, // we’re handling our own fields
     tableName: "users",

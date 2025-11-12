@@ -118,11 +118,12 @@ jobs:
         run: |
           echo "🚀 Starting Packer build..."
           OUTPUT=$(packer build -machine-readable \
-            -var "db_user=${{ secrets.APP_DB_USER }}" \
-            -var "db_password=${{ secrets.APP_DB_PASSWORD }}" \
-            -var "db_name=${{ secrets.APP_DB_NAME }}" \
-            -var "ami_users=${{ secrets.PACKER_AMI_USERS }}" \
-            packer/template.pkr.hcl)
+          -var "db_user=${{ secrets.APP_DB_USER }}" \
+          -var "db_password=${{ secrets.APP_DB_PASSWORD }}" \
+          -var "db_name=${{ secrets.APP_DB_NAME }}" \
+          -var "ami_users=${{ secrets.PACKER_AMI_USERS }}" \
+          packer/template.pkr.hcl)
+
           echo "$OUTPUT" | tee packer_output.log
           AMI_ID=$(echo "$OUTPUT" | awk -F, '$0 ~/artifact,0,id/ {print $6}' | cut -d':' -f2)
           echo "✅ Built AMI ID: $AMI_ID"
@@ -156,7 +157,7 @@ jobs:
           echo "✅ Launch Template updated with new AMI: ${AMI_ID}"
 
       # ---------------------------------------------------
-      # 🟩 9. Trigger Auto Scaling Group Instance Refresh (with wait)
+      # 9. Trigger Auto Scaling Group Instance Refresh (extended wait with progress)
       # ---------------------------------------------------
       - name: Trigger ASG Instance Refresh
         run: |
@@ -173,12 +174,31 @@ jobs:
             --output text)
 
           echo "🕒 Instance Refresh started with ID: $REFRESH_ID"
-          echo "⏳ Waiting up to 10 minutes for instance refresh to complete..."
+          echo "⏳ Monitoring refresh progress (poll every 30s, up to ~20min)..."
 
-          # 👇 Added waiter with delay and max attempts (≈10 min total wait)
-          aws autoscaling wait instance-refresh-complete \
-            --auto-scaling-group-name "$ASG_NAME" \
-            --waiter-delay 30 \
-            --waiter-max-attempts 20
+          for i in {1..40}; do
+            STATUS=$(aws autoscaling describe-instance-refreshes \
+              --auto-scaling-group-name "$ASG_NAME" \
+              --query "InstanceRefreshes[?InstanceRefreshId=='$REFRESH_ID'].Status" \
+              --output text)
 
-          echo "✅ Instance Refresh Completed Successfully!"
+            PERCENT=$(aws autoscaling describe-instance-refreshes \
+              --auto-scaling-group-name "$ASG_NAME" \
+              --query "InstanceRefreshes[?InstanceRefreshId=='$REFRESH_ID'].PercentageComplete" \
+              --output text)
+
+            echo "🔍 [$i/40] Status: $STATUS | Progress: ${PERCENT:-0}%"
+
+            if [[ "$STATUS" == "Successful" ]]; then
+              echo "✅ Instance refresh completed successfully!"
+              exit 0
+            elif [[ "$STATUS" == "Failed" ]]; then
+              echo "❌ Instance refresh failed!"
+              exit 1
+            fi
+
+            sleep 30
+          done
+
+          echo "⚠️ Timeout: instance refresh still in progress after 20 minutes."
+          exit 1

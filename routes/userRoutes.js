@@ -1,11 +1,14 @@
 const express = require("express");
-const { createUser, getUser, updateUser } = require("../controllers/userController");
+const { createUser,validateEmail, getUser, updateUser } = require("../controllers/userController");
 const basicAuth = require("../middleware/auth");
 
 const router = express.Router();
 
 // Create User (public)
 router.post("/user", createUser);
+
+//verify email 
+router.get("/validateEmail", validateEmail);
 
 // Get User (by id, requires auth)
 router.get("/user/:userId", basicAuth, getUser);
