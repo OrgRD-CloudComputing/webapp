@@ -1,5 +1,7 @@
 const bcrypt = require("bcrypt");
+const { v4: uuidv4 } = require("uuid");
 const { User } = require("../models");
+const publishToSns = require("../utils/snsClient");
 const pino = require("pino");
 const logger = pino({ level: process.env.LOG_LEVEL || "info", base: null });
 
@@ -28,16 +30,29 @@ const createUser = async (req, res, next) => {
     logger.info({ email }, "🔐 Hashing password for new user");
     const hashedPassword = await bcrypt.hash(password, 10);
 
+    // Generate verification token (UUID) valid for 1 minute
+    const token = uuidv4();
+    const expiry = new Date(Date.now() + 1 * 60 * 1000); // 1 minute expiry
+
     const newUser = await User.create({
       email,
       password: hashedPassword,
       first_name,
       last_name,
+      verification_token: token,
+      token_expiry: expiry,
+      email_verified: false,
+    });
+
+    // ✅ Publish message to SNS topic with email + token
+    await publishToSns(process.env.SNS_TOPIC_ARN, {
+      email,
+      token,
     });
 
     logger.info(
       { userId: newUser.id, email: newUser.email },
-      "✅ User created successfully"
+      "✅ User created successfully and SNS message published"
     );
 
     return res.status(201).json({
@@ -51,6 +66,62 @@ const createUser = async (req, res, next) => {
   } catch (err) {
     logger.error({ err }, "💥 Error while creating user");
     next(err);
+  }
+};
+
+/**
+ * Verify Email
+ * GET /validateEmail?email=<email>&token=<uuid>
+ */
+const validateEmail = async (req, res, next) => {
+  try {
+    const { email, token } = req.query;
+
+    logger.info({ email, token }, "➡️ Incoming email verification request");
+
+    if (!email || !token) {
+      logger.warn("❌ Missing email or token in query params");
+      return res.status(400).json({ message: "Email and token are required" });
+    }
+
+    // ✅ Find user by email
+    const user = await User.findOne({ where: { email } });
+
+    if (!user) {
+      logger.warn({ email }, "⚠️ No user found for verification");
+      return res.status(404).json({ message: "User not found" });
+    }
+
+    if (user.email_verified) {
+      logger.info({ email }, "ℹ️ User already verified");
+      return res.status(200).json({ message: "Email already verified" });
+    }
+
+    // ✅ Check token match
+    if (user.verification_token !== token) {
+      logger.warn({ email }, "❌ Invalid verification token");
+      return res.status(400).json({ message: "Invalid verification token" });
+    }
+
+    // ✅ Check token expiry
+    const now = new Date();
+    if (now > new Date(user.token_expiry)) {
+      logger.warn({ email }, "⏰ Verification token expired");
+      return res.status(400).json({ message: "Verification link has expired" });
+    }
+
+    // ✅ Mark email as verified and clear token
+    user.email_verified = true;
+    user.verification_token = null;
+    user.token_expiry = null;
+    await user.save();
+
+    logger.info({ email }, "✅ Email verified successfully");
+
+    return res.status(200).json({ message: "Email verified successfully!" });
+  } catch (err) {
+    logger.error({ err }, "💥 Error verifying email");
+    return res.status(500).json({ message: "Internal server error" });
   }
 };
 
@@ -160,4 +231,4 @@ const updateUser = async (req, res, next) => {
   }
 };
 
-module.exports = { createUser, getUser, updateUser };
+module.exports = { createUser, validateEmail, getUser, updateUser };
