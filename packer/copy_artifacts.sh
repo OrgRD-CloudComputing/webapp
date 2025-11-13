@@ -49,25 +49,6 @@ if [ -f "$APP_DIR/package.json" ]; then
   sudo -u $APP_USER npm ci --omit=dev --cache $APP_CACHE
 fi
 
-# Create .env file with database variables
-ENV_FILE="$APP_DIR/.env"
-echo "Creating .env file at $ENV_FILE ..."
-cat <<EOF | sudo tee $ENV_FILE > /dev/null
-DB_USER=${DB_USER}
-DB_PASSWORD=${DB_PASSWORD}
-DB_NAME=${DB_NAME}
-DB_HOST=localhost
-DB_PORT=5433
-PORT=8080
-LOG_LEVEL=info
-TZ=UTC
-PGTZ=UTC
-EOF
-
-# Secure env file
-sudo chown $APP_USER:$APP_GROUP $ENV_FILE
-sudo chmod 600 $ENV_FILE
-
 # ------------------------------------------
 # Run Sequelize migrations
 # ------------------------------------------
@@ -78,7 +59,6 @@ cd $APP_DIR
 sudo -u $APP_USER npx sequelize-cli db:migrate
 echo "[MIGRATIONS] Completed!"
 
-
 echo "=============================="
-echo "[COPY] Artifact + .env setup complete!"
+echo "[COPY] Artifact setup complete!"
 echo "=============================="
