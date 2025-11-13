@@ -3,11 +3,13 @@ Description=CSYE 6225 Node.js Web Application
 After=network.target postgresql@16-main.service
 
 [Service]
+EnvironmentFile=/opt/csye6225/app/.env
 Environment=NODE_ENV=development
 WorkingDirectory=/opt/csye6225/app
 ExecStartPre=/usr/bin/npx sequelize-cli db:migrate
 ExecStart=/usr/bin/node /opt/csye6225/app/src/server.js
 Restart=always
+RestartSec=5
 User=csye6225
 Group=csye6225
 StandardOutput=append:/opt/csye6225/app.log
