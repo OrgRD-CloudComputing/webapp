@@ -49,16 +49,6 @@ if [ -f "$APP_DIR/package.json" ]; then
   sudo -u $APP_USER npm ci --omit=dev --cache $APP_CACHE
 fi
 
-# ------------------------------------------
-# Run Sequelize migrations
-# ------------------------------------------
-echo "=============================="
-echo "[MIGRATIONS] Running Sequelize migrations..."
-echo "=============================="
-cd $APP_DIR
-sudo -u $APP_USER npx sequelize-cli db:migrate
-echo "[MIGRATIONS] Completed!"
-
 echo "=============================="
 echo "[COPY] Artifact setup complete!"
 echo "=============================="
