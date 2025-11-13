@@ -10,6 +10,13 @@ const logger = pino({ level: process.env.LOG_LEVEL || "info", base: null });
  * POST /v1/user
  */
 const createUser = async (req, res, next) => {
+  logger.info("🟦 DEBUG: Entered createUser API");
+
+  logger.info({
+    SNS_TOPIC_ARN: process.env.SNS_TOPIC_ARN,
+    AWS_REGION: process.env.AWS_REGION,
+  }, "🟦 DEBUG: Environment variables inside createUser");
+
   try {
     logger.info({ body: req.body }, "➡️ Incoming request to create user");
 
@@ -44,11 +51,20 @@ const createUser = async (req, res, next) => {
       email_verified: false,
     });
 
+    logger.info({
+      email,
+      token,
+      SNS_TOPIC_ARN: process.env.SNS_TOPIC_ARN,
+    }, "🟦 DEBUG: About to publish SNS message");
+
+
     // ✅ Publish message to SNS topic with email + token
     await publishToSns(process.env.SNS_TOPIC_ARN, {
       email,
       token,
     });
+
+    logger.info("🟩 DEBUG: publishToSns() returned (no error thrown)");
 
     logger.info(
       { userId: newUser.id, email: newUser.email },
