@@ -13,15 +13,6 @@ sudo apt update -y
 sudo apt install -y ca-certificates curl gnupg lsb-release unzip
 
 # ------------------------------------------
-# 1.5 Install AWS CLI v2   
-# ------------------------------------------
-echo "Installing AWS CLI v2..."
-curl "https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip" -o "awscliv2.zip"
-unzip awscliv2.zip
-sudo ./aws/install
-aws --version
-
-# ------------------------------------------
 # 2. Install Node.js 20 LTS
 # ------------------------------------------
 echo "Installing Node.js..."
