@@ -173,6 +173,7 @@ const getUser = async (req, res, next) => {
       last_name: req.user.last_name,
       account_created: req.user.account_created,
       account_updated: req.user.account_updated,
+      email_verified: req.user.email_verified,
     });
   } catch (err) {
     logger.error({ err }, "💥 Error while fetching user");
