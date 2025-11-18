@@ -110,6 +110,7 @@ app.use((req, res, next) => {
 // 5️⃣ Health check
 // -----------------------------
 app.get(['/healthz', '/healthz/'], async (req, res) => {
+  logger.info("healthz endpoint called for assignment 9 code review Rutuja");
   try {
     await HealthCheck.create({});
     setNoCache(res);
